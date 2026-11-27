@@ -58,36 +58,36 @@ async function ReturnContent({
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-16 sm:px-6">
-      <div className="rounded-2xl bg-white p-8 text-center shadow-card ring-1 ring-slate-200/70">
+      <div className="rounded-2xl bg-card p-8 text-center border border-border">
         {status === "paid" ? (
           <>
-            <CheckCircleIcon className="mx-auto h-12 w-12 text-emerald-500" />
-            <h1 className="mt-3 text-2xl font-bold text-slate-900">
+            <CheckCircleIcon className="mx-auto h-12 w-12 text-primary" />
+            <h1 className="mt-3 text-2xl font-medium text-foreground">
               Payment confirmed
             </h1>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-muted-foreground">
               Your registration{event ? ` for ${event.title}` : ""} is
               confirmed. A receipt was sent by PayPal to your email.
             </p>
           </>
         ) : status === "failed" ? (
           <>
-            <AlertCircleIcon className="mx-auto h-12 w-12 text-amber-500" />
-            <h1 className="mt-3 text-2xl font-bold text-slate-900">
+            <AlertCircleIcon className="mx-auto h-12 w-12 text-marigold" />
+            <h1 className="mt-3 text-2xl font-medium text-foreground">
               Payment did not complete
             </h1>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-muted-foreground">
               Your payment was declined or could not be verified. No charge
               was confirmed — please try registering again.
             </p>
           </>
         ) : (
           <>
-            <ClockIcon className="mx-auto h-12 w-12 text-indigo-500" />
-            <h1 className="mt-3 text-2xl font-bold text-slate-900">
+            <ClockIcon className="mx-auto h-12 w-12 text-primary" />
+            <h1 className="mt-3 text-2xl font-medium text-foreground">
               Payment processing
             </h1>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-muted-foreground">
               We are confirming your payment with PayPal. This usually takes
               a few seconds — your registration is confirmed only after
               PayPal verifies the payment, and the organiser will see it in
@@ -98,13 +98,13 @@ async function ReturnContent({
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             href={`/events/${slug}`}
-            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+            className="rounded-[10px] bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover"
           >
             Back to event
           </Link>
           <Link
             href="/events"
-            className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
+            className="rounded-[10px] bg-card px-4 py-2 text-sm font-medium text-secondary-foreground ring-1 ring-border hover:bg-muted/60"
           >
             Browse events
           </Link>
@@ -137,7 +137,7 @@ export default function CheckoutReturnPage({
     <Suspense
       fallback={
         <main className="mx-auto w-full max-w-xl px-4 py-16">
-          <p className="text-center text-sm text-slate-500">
+          <p className="text-center text-sm text-muted-foreground">
             Confirming your payment with PayPal…
           </p>
         </main>

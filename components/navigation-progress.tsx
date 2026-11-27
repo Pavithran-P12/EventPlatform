@@ -54,12 +54,12 @@ export default function NavigationProgress() {
 
   return (
     <>
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-1 overflow-hidden bg-indigo-100">
-        <div className="h-full w-1/3 bg-gradient-to-r from-indigo-500 via-violet-500 to-indigo-500 ep-progress-slide" />
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-1 overflow-hidden bg-accent">
+        <div className="h-full w-1/3 bg-primary ep-progress-slide" />
       </div>
-      <div className="pointer-events-none fixed right-4 top-4 z-[60] flex items-center gap-2 rounded-full bg-white/95 py-1.5 pl-2 pr-3.5 shadow-lift ring-1 ring-slate-200">
+      <div className="pointer-events-none fixed right-4 top-4 z-[60] flex items-center gap-2 rounded-full bg-card/95 py-1.5 pl-2 pr-3.5 shadow-lift ring-1 ring-border">
         <Spinner className="h-4 w-4" />
-        <span className="text-xs font-semibold text-slate-600">Loading…</span>
+        <span className="text-xs font-medium text-secondary-foreground">Loading…</span>
       </div>
     </>
   );

@@ -23,7 +23,7 @@ export default function NavLink({
   return (
     <Link
       href={href}
-      className="flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+      className="flex shrink-0 items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium text-secondary-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
     >
       {icon}
       {label}

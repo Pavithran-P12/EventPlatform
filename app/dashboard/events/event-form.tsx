@@ -42,7 +42,7 @@ export const emptyEventForm: EventFormValues = {
 };
 
 const inputClass =
-  "mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15";
+  "mt-1.5 w-full rounded-[10px] border border-[#d6cdbe] bg-card px-3 py-2 text-sm text-foreground outline-none transition-colors duration-150 placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 export default function EventForm({
   initial,
@@ -105,25 +105,25 @@ export default function EventForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {error ? (
-        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
+        <p role="alert" className="rounded-[10px] bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
           {error}
         </p>
       ) : null}
       {success ? (
-        <p className="flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 ring-1 ring-emerald-200">
-          <CheckCircleIcon className="h-4.5 w-4.5" /> {success}
+        <p className="flex items-center gap-2 rounded-[10px] bg-accent px-4 py-3 text-sm font-medium text-primary ring-1 ring-primary/20">
+          <CheckCircleIcon className="h-4 w-4" /> {success}
         </p>
       ) : null}
 
       <div>
-        <label htmlFor="event-title" className="text-sm font-medium text-slate-700">Event title</label>
+        <label htmlFor="event-title" className="text-sm font-medium text-secondary-foreground">Event title</label>
         <input id="event-title" required minLength={3} maxLength={200} value={values.title}
           onChange={(e) => set("title", e.target.value)} placeholder="e.g. Innovate 2026 Tech Symposium"
           className={inputClass} />
       </div>
 
       <div>
-        <label htmlFor="event-category" className="text-sm font-medium text-slate-700">Category</label>
+        <label htmlFor="event-category" className="text-sm font-medium text-secondary-foreground">Category</label>
         <select id="event-category" value={values.category}
           onChange={(e) => set("category", e.target.value as EventCategory)}
           className={inputClass}>
@@ -134,7 +134,7 @@ export default function EventForm({
       </div>
 
       <div>
-        <label htmlFor="event-description" className="text-sm font-medium text-slate-700">Description</label>
+        <label htmlFor="event-description" className="text-sm font-medium text-secondary-foreground">Description</label>
         <textarea id="event-description" rows={4} maxLength={10000} value={values.description}
           onChange={(e) => set("description", e.target.value)}
           placeholder="What is this event about? Who should attend?"
@@ -143,12 +143,12 @@ export default function EventForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="event-starts" className="text-sm font-medium text-slate-700">Starts</label>
+          <label htmlFor="event-starts" className="text-sm font-medium text-secondary-foreground">Starts</label>
           <input id="event-starts" type="datetime-local" required value={values.startsAt}
             onChange={(e) => set("startsAt", e.target.value)} className={inputClass} />
         </div>
         <div>
-          <label htmlFor="event-ends" className="text-sm font-medium text-slate-700">Ends</label>
+          <label htmlFor="event-ends" className="text-sm font-medium text-secondary-foreground">Ends</label>
           <input id="event-ends" type="datetime-local" required value={values.endsAt}
             onChange={(e) => set("endsAt", e.target.value)} className={inputClass} />
         </div>
@@ -156,21 +156,21 @@ export default function EventForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="event-location" className="text-sm font-medium text-slate-700">Location</label>
+          <label htmlFor="event-location" className="text-sm font-medium text-secondary-foreground">Location</label>
           <input id="event-location" maxLength={500} disabled={values.isOnline} value={values.location}
             onChange={(e) => set("location", e.target.value)}
             placeholder={values.isOnline ? "Online event" : "e.g. Main Auditorium, Campus"}
-            className={`${inputClass} disabled:bg-slate-50 disabled:text-slate-400`} />
-          <label className="mt-2 flex items-center gap-2 text-sm text-slate-600">
+            className={`${inputClass} disabled:bg-muted disabled:text-muted-foreground`} />
+          <label className="mt-2 flex items-center gap-2 text-sm text-secondary-foreground">
             <input type="checkbox" checked={values.isOnline}
               onChange={(e) => set("isOnline", e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 accent-indigo-600" />
+              className="h-4 w-4 rounded border-[#d6cdbe] accent-primary" />
             This is an online event
           </label>
         </div>
         <div>
-          <label htmlFor="event-capacity" className="text-sm font-medium text-slate-700">
-            Capacity <span className="font-normal text-slate-400">(blank = unlimited)</span>
+          <label htmlFor="event-capacity" className="text-sm font-medium text-secondary-foreground">
+            Capacity <span className="font-normal text-muted-foreground">(blank = unlimited)</span>
           </label>
           <input id="event-capacity" type="number" min={1} max={1000000} value={values.capacity}
             onChange={(e) => set("capacity", e.target.value)} placeholder="e.g. 300"
@@ -179,24 +179,24 @@ export default function EventForm({
       </div>
 
       <fieldset>
-        <legend className="text-sm font-medium text-slate-700">Ticket type</legend>
+        <legend className="text-sm font-medium text-secondary-foreground">Ticket type</legend>
         <div className="mt-2 grid grid-cols-2 gap-3">
           <button type="button" onClick={() => set("isFree", true)}
-            className={`rounded-xl px-4 py-3 text-left text-sm ring-1 transition ${values.isFree ? "bg-indigo-50 font-semibold text-indigo-700 ring-indigo-300" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`}>
+            className={`rounded-[10px] px-4 py-3 text-left text-sm ring-1 transition-colors duration-150 ${values.isFree ? "bg-accent font-medium text-primary ring-primary/30" : "bg-card text-secondary-foreground ring-border hover:ring-[#d6cdbe]"}`}>
             Free event
           </button>
           <button type="button" onClick={() => set("isFree", false)}
-            className={`rounded-xl px-4 py-3 text-left text-sm ring-1 transition ${!values.isFree ? "bg-indigo-50 font-semibold text-indigo-700 ring-indigo-300" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`}>
+            className={`rounded-[10px] px-4 py-3 text-left text-sm ring-1 transition-colors duration-150 ${!values.isFree ? "bg-accent font-medium text-primary ring-primary/30" : "bg-card text-secondary-foreground ring-border hover:ring-[#d6cdbe]"}`}>
             Paid event
           </button>
         </div>
         {!values.isFree ? (
           <div className="mt-3">
-            <label htmlFor="event-price" className="text-sm font-medium text-slate-700">Price (INR)</label>
+            <label htmlFor="event-price" className="text-sm font-medium text-secondary-foreground">Price (INR)</label>
             <input id="event-price" type="number" min={1} step="0.01" required value={values.priceInr}
               onChange={(e) => set("priceInr", e.target.value)} placeholder="e.g. 499"
               className={inputClass} />
-            <p className="mt-1.5 text-xs text-slate-400">
+            <p className="mt-1.5 text-xs text-muted-foreground">
               Online checkout with PayPal arrives in Phase 4. Paid events can be
               created and published now; registration opens with checkout.
             </p>
@@ -205,18 +205,18 @@ export default function EventForm({
       </fieldset>
 
       <fieldset>
-        <legend className="text-sm font-medium text-slate-700">Modules</legend>
+        <legend className="text-sm font-medium text-secondary-foreground">Modules</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {MODULE_OPTIONS.map((option) => {
             const active = values.modules.includes(option.key);
             return (
               <button key={option.key} type="button" onClick={() => toggleModule(option.key)}
                 aria-pressed={active}
-                className={`rounded-xl px-4 py-3 text-left ring-1 transition ${active ? "bg-indigo-50 ring-indigo-300" : "bg-white ring-slate-200 hover:ring-slate-300"}`}>
-                <span className={`text-sm font-semibold ${active ? "text-indigo-700" : "text-slate-700"}`}>
+                className={`rounded-[10px] px-4 py-3 text-left ring-1 transition-colors duration-150 ${active ? "bg-accent ring-primary/30" : "bg-card ring-border hover:ring-[#d6cdbe]"}`}>
+                <span className={`text-sm font-medium ${active ? "text-primary" : "text-secondary-foreground"}`}>
                   {option.label}
                 </span>
-                <span className="mt-0.5 block text-xs text-slate-500">{option.description}</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">{option.description}</span>
               </button>
             );
           })}
@@ -224,7 +224,7 @@ export default function EventForm({
       </fieldset>
 
       <button type="submit" disabled={pending}
-        className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:px-6">
+        className="w-full rounded-[10px] bg-primary px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:px-6">
         {pending ? "Saving…" : submitLabel}
       </button>
     </form>

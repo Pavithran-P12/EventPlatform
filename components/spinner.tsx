@@ -1,7 +1,7 @@
 export default function Spinner({ className = "h-8 w-8" }: { className?: string }) {
   return (
     <svg
-      className={`animate-spin text-indigo-600 ${className}`}
+      className={`animate-spin text-primary ${className}`}
       viewBox="0 0 24 24"
       fill="none"
       role="status"

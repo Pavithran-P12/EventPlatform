@@ -28,10 +28,10 @@ function toLocalInput(iso: string): string {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  draft: "bg-amber-50 text-amber-700 ring-amber-600/20",
-  published: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  draft: "bg-[#fbf1dc] text-[#8a5300] ring-marigold/30",
+  published: "bg-accent text-primary ring-primary/20",
   cancelled: "bg-red-50 text-red-700 ring-red-600/20",
-  completed: "bg-slate-100 text-slate-600 ring-slate-500/20",
+  completed: "bg-muted text-secondary-foreground ring-border",
 };
 
 async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -64,24 +64,24 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
   };
 
   const buttonClass =
-    "rounded-xl px-4 py-2 text-sm font-semibold ring-1 transition disabled:opacity-60";
+    "rounded-[10px] px-4 py-2 text-sm font-medium ring-1 transition-colors duration-150 disabled:opacity-60";
 
   return (
     <div className="mx-auto max-w-3xl">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/dashboard/events" className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
+          <Link href="/dashboard/events" className="text-sm font-medium text-primary hover:text-primary-hover">
             ← All events
           </Link>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{event.title}</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="mt-2 text-2xl font-medium text-foreground">{event.title}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             {formatDateRange(event.starts_at, event.ends_at)} ·{" "}
             {event.is_online ? "Online" : (event.location ?? "Location TBA")} ·{" "}
             {formatPrice(event)} · {registered} registered
             {event.capacity ? ` of ${event.capacity}` : ""}
           </p>
         </div>
-        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold capitalize ring-1 ring-inset ${STATUS_STYLES[event.status]}`}>
+        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium capitalize ring-1 ring-inset ${STATUS_STYLES[event.status]}`}>
           {event.status}
         </span>
       </div>
@@ -90,7 +90,7 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
         {event.status === "draft" ? (
           <form action={publishEventAction}>
             <input type="hidden" name="eventId" value={event.id} />
-            <button type="submit" className={`${buttonClass} bg-indigo-600 text-white ring-indigo-600 hover:bg-indigo-700`}>
+            <button type="submit" className={`${buttonClass} bg-primary text-white ring-primary/30 hover:bg-primary-hover`}>
               Publish event
             </button>
           </form>
@@ -99,16 +99,16 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
           <>
             <form action={unpublishEventAction}>
               <input type="hidden" name="eventId" value={event.id} />
-              <button type="submit" className={`${buttonClass} bg-white text-slate-700 ring-slate-300 hover:bg-slate-50`}>
+              <button type="submit" className={`${buttonClass} bg-card text-secondary-foreground ring-[#d6cdbe] hover:bg-muted/60`}>
                 Unpublish
               </button>
             </form>
-            <Link href={`/events/${event.slug}`} className={`${buttonClass} bg-white text-indigo-700 ring-indigo-200 hover:bg-indigo-50`}>
+            <Link href={`/events/${event.slug}`} className={`${buttonClass} bg-card text-primary ring-primary/30 hover:bg-accent`}>
               View public page
             </Link>
           </>
         ) : null}
-        <Link href={`/dashboard/events/${event.id}/participants`} className={`${buttonClass} bg-white text-slate-700 ring-slate-300 hover:bg-slate-50`}>
+        <Link href={`/dashboard/events/${event.id}/participants`} className={`${buttonClass} bg-card text-secondary-foreground ring-[#d6cdbe] hover:bg-muted/60`}>
           Participants ({registered})
         </Link>
         {event.status !== "cancelled" ? (
@@ -116,7 +116,7 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
             action={cancelEventAction}
             fields={{ eventId: event.id }}
             triggerLabel="Cancel event"
-            triggerClassName={`${buttonClass} bg-white text-red-600 ring-red-200 hover:bg-red-50`}
+            triggerClassName={`${buttonClass} bg-card text-red-600 ring-red-200 hover:bg-red-50`}
             title="Cancel this event?"
             description={`"${event.title}" will be marked cancelled and removed from public listings. Existing registrations stay on record. This cannot be undone.`}
             confirmLabel="Cancel event"
@@ -127,7 +127,7 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
             action={deleteEventAction}
             fields={{ eventId: event.id }}
             triggerLabel="Delete draft"
-            triggerClassName={`${buttonClass} bg-white text-red-600 ring-red-200 hover:bg-red-50`}
+            triggerClassName={`${buttonClass} bg-card text-red-600 ring-red-200 hover:bg-red-50`}
             title="Delete this draft?"
             description={`"${event.title}" and its setup will be permanently deleted. This cannot be undone.`}
             confirmLabel="Delete draft"
@@ -135,8 +135,8 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
         ) : null}
       </div>
 
-      <div className="mt-6 rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200/70">
-        <h2 className="text-base font-semibold text-slate-900">Event details</h2>
+      <div className="mt-6 rounded-2xl bg-card p-6 border border-border">
+        <h2 className="text-base font-medium text-foreground">Event details</h2>
         <div className="mt-4">
           <EditEventForm eventId={event.id} initial={initial} />
         </div>
