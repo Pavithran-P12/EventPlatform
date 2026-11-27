@@ -5,7 +5,7 @@ function base(props: IconProps) {
     className: props.className ?? "h-5 w-5",
     fill: "none",
     stroke: "currentColor",
-    strokeWidth: 1.8,
+    strokeWidth: 1.5,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
     viewBox: "0 0 24 24",
@@ -19,7 +19,7 @@ export function LogoMark({ className }: IconProps) {
   return (
     <svg
       viewBox="0 0 256 256"
-      className={`shrink-0 drop-shadow-sm ${className ?? "h-9 w-9"}`}
+      className={`shrink-0 ${className ?? "h-8 w-8"}`}
       aria-hidden="true"
     >
       <path fill="#1F7A4C" d="M60 8H196A52 52 0 0 1 248 60V196A52 52 0 0 1 196 248H60A52 52 0 0 1 8 196V60A52 52 0 0 1 60 8Z" />

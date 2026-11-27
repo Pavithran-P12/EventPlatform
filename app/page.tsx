@@ -8,8 +8,8 @@ import {
   CheckCircleIcon,
   FormIcon,
   LayoutGridIcon,
-  SparklesIcon,
 } from "@/components/icons";
+import OrganiserPreview from "@/components/organiser-preview";
 import { SiteHeader } from "@/components/site-header";
 import { getPublicEvents } from "@/lib/db/queries";
 
@@ -37,18 +37,12 @@ const features = [
 ];
 
 const eventTypes = [
-  "College symposiums",
-  "Sports tournaments",
-  "Workshops",
-  "Community events",
-  "Conferences",
-  "Alumni meets",
-];
-
-const stats = [
-  { value: "6+", label: "Event formats supported" },
-  { value: "4", label: "Reusable modules" },
-  { value: "1", label: "Dashboard for everything" },
+  "college symposiums",
+  "sports tournaments",
+  "workshops",
+  "community events",
+  "conferences",
+  "alumni meets",
 ];
 
 async function FeaturedEvents() {
@@ -56,15 +50,15 @@ async function FeaturedEvents() {
   const featured = events.slice(0, 3);
   if (featured.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-        <p className="font-medium text-slate-700">New events are being published</p>
-        <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
+      <div className="rounded-2xl border border-dashed border-[#d6cdbe] bg-card px-6 py-12 text-center">
+        <p className="font-medium text-foreground">New events are being published</p>
+        <p className="mx-auto mt-1 max-w-sm text-sm text-secondary-foreground">
           Organisers are setting up right now. Browse the discovery page or
           create the first event for your organisation.
         </p>
         <Link
           href="/dashboard/events/new"
-          className="mt-5 inline-block rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+          className="mt-6 inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover"
         >
           Create an event
         </Link>
@@ -72,7 +66,7 @@ async function FeaturedEvents() {
     );
   }
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {featured.map((event) => (
         <EventCard key={event.id} event={event} />
       ))}
@@ -89,85 +83,43 @@ export default function HomePage() {
         <SiteHeader />
       </Suspense>
       <main className="flex-1">
-        <section className="relative overflow-hidden">
-          <div
-            className="pointer-events-none absolute inset-0"
-            aria-hidden="true"
-          >
-            <div className="absolute -top-32 left-1/2 h-96 w-[42rem] -translate-x-1/2 rounded-full bg-indigo-400/20 blur-3xl" />
-            <div className="absolute right-[-6rem] top-24 h-72 w-72 rounded-full bg-violet-400/20 blur-3xl" />
-            <div className="absolute left-[-6rem] top-64 h-72 w-72 rounded-full bg-sky-400/15 blur-3xl" />
-          </div>
-          <div className="relative mx-auto max-w-7xl px-4 pb-20 pt-16 text-center sm:px-6 sm:pt-24">
-            <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white/80 px-3.5 py-1.5 text-sm font-medium text-primary shadow-sm">
-              <SparklesIcon className="h-4 w-4" />
-              For organisers who would rather run events than spreadsheets
-            </span>
-            <h1 className="mx-auto mt-7 max-w-3xl text-4xl font-bold leading-[1.08] tracking-tight sm:text-6xl">
-              Run any event.{" "}
-              <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-600 bg-clip-text text-transparent">
-                Reuse everything.
-              </span>
+        <section className="mx-auto grid max-w-7xl items-center gap-16 px-4 pb-24 pt-16 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:pt-24">
+          <div className="ep-rise max-w-xl">
+            <h1 className="font-display text-[44px] leading-[1.04] tracking-[-0.02em] text-foreground sm:text-[64px] sm:tracking-[-0.03em]">
+              Registrations, payments and check-in for every event you run
             </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">
-              Create events, collect registrations and payments, publish
-              schedules, and check people in — one platform for symposiums,
-              tournaments, workshops, and community events.
+            <p className="mt-6 text-lg leading-[30px] text-secondary-foreground">
+              Create the event, collect fees online, publish the schedule and
+              check people in at the gate. One platform for {eventTypes.slice(0, -1).join(", ")} and {eventTypes.at(-1)}.
             </p>
-            <div className="mt-9 flex flex-wrap justify-center gap-3">
+            <div className="mt-10 flex flex-wrap items-center gap-3">
               <Link
                 href="/dashboard/events/new"
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 font-medium text-primary-foreground shadow-lg shadow-indigo-600/25 transition hover:bg-primary-hover"
+                className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-primary px-5 font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover"
               >
                 Create your event
                 <ArrowRightIcon className="h-4 w-4" />
               </Link>
               <Link
                 href="/events"
-                className="rounded-xl border border-border bg-card px-6 py-3 font-medium shadow-sm transition hover:bg-muted"
+                className="inline-flex h-12 items-center rounded-[10px] border border-border bg-card px-5 font-medium text-foreground transition-colors duration-150 hover:bg-muted"
               >
                 Browse events
               </Link>
             </div>
-            <div className="mt-10 flex flex-wrap justify-center gap-2">
-              {eventTypes.map((type) => (
-                <span
-                  key={type}
-                  className="rounded-full border border-border bg-white/80 px-3.5 py-1.5 text-sm text-muted-foreground shadow-sm"
-                >
-                  {type}
-                </span>
-              ))}
-            </div>
-            <dl className="mx-auto mt-14 grid max-w-2xl grid-cols-3 gap-6 border-t border-border/80 pt-8">
-              {stats.map((stat) => (
-                <div key={stat.label}>
-                  <dt className="order-2 mt-1 block text-xs font-medium uppercase tracking-wide text-muted-foreground sm:text-sm sm:normal-case sm:tracking-normal">
-                    {stat.label}
-                  </dt>
-                  <dd className="text-2xl font-bold tracking-tight sm:text-3xl">
-                    {stat.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+          </div>
+          <div className="ep-rise [animation-delay:60ms]">
+            <OrganiserPreview />
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mx-auto max-w-7xl px-4 pb-24 sm:px-8">
+          <div className="grid gap-x-8 gap-y-10 border-t border-border pt-12 sm:grid-cols-2 lg:grid-cols-4">
             {features.map((feature) => (
-              <div
-                key={feature.title}
-                className="rounded-2xl border border-border bg-card p-6 shadow-card transition duration-300 hover:-translate-y-0.5 hover:shadow-lift"
-              >
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-primary">
-                  <feature.icon className="h-5 w-5" />
-                </div>
-                <h3 className="mt-4 font-semibold tracking-tight">
-                  {feature.title}
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              <div key={feature.title}>
+                <feature.icon className="h-[18px] w-[18px] text-muted-foreground" />
+                <h3 className="mt-4 font-medium text-foreground">{feature.title}</h3>
+                <p className="mt-2 text-sm leading-[22px] text-secondary-foreground">
                   {feature.text}
                 </p>
               </div>
@@ -175,53 +127,43 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
-          <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
+        <section className="mx-auto max-w-7xl px-4 pb-24 sm:px-8">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wider text-primary">
-                Discover
-              </p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+              <h2 className="text-[28px] font-medium leading-tight text-foreground sm:text-[32px]">
                 Featured events
               </h2>
-              <p className="mt-1 text-muted-foreground">
-                Happening soon on p12Vizha
-              </p>
+              <p className="mt-2 text-secondary-foreground">Happening soon on p12Vizha</p>
             </div>
             <Link
               href="/events"
-              className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+              className="inline-flex items-center gap-1 text-sm font-medium text-primary transition-colors duration-150 hover:text-primary-hover"
             >
               View all events
               <ArrowRightIcon className="h-4 w-4" />
             </Link>
           </div>
           <Suspense
-            fallback={<p className="text-sm text-slate-500">Loading events…</p>}
+            fallback={<p className="text-sm text-muted-foreground">Loading events…</p>}
           >
             <FeaturedEvents />
           </Suspense>
         </section>
 
-        <section className="relative overflow-hidden bg-slate-950">
-          <div
-            className="pointer-events-none absolute inset-0"
-            aria-hidden="true"
-          >
-            <div className="absolute -top-24 left-1/3 h-72 w-[36rem] rounded-full bg-indigo-600/30 blur-3xl" />
-            <div className="absolute bottom-[-8rem] right-[-4rem] h-72 w-72 rounded-full bg-violet-600/25 blur-3xl" />
-          </div>
-          <div className="relative mx-auto max-w-7xl px-4 py-20 text-center sm:px-6">
-            <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Your next event, minus the chaos
-            </h2>
-            <p className="mx-auto mt-4 max-w-xl leading-7 text-slate-300">
-              Set up in minutes. Reuse your forms, schedules, and settings for
-              every event after that.
-            </p>
+        <section className="bg-[#161513]">
+          <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-4 py-20 sm:px-8 md:flex-row md:items-center">
+            <div className="max-w-xl">
+              <h2 className="font-display text-[36px] leading-[1.08] tracking-[-0.02em] text-[#efe9de] sm:text-[44px]">
+                Your next event, minus the chaos
+              </h2>
+              <p className="mt-4 leading-7 text-[#aaa398]">
+                Set up in minutes. Reuse your forms, schedules and settings for
+                every event after that.
+              </p>
+            </div>
             <Link
               href="/dashboard"
-              className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-medium text-slate-950 shadow-lg transition hover:bg-slate-100"
+              className="inline-flex h-12 shrink-0 items-center gap-2 rounded-[10px] bg-[#efe9de] px-5 font-medium text-[#161513] transition-colors duration-150 hover:bg-white"
             >
               Open the organiser dashboard
               <ArrowRightIcon className="h-4 w-4" />
@@ -229,8 +171,8 @@ export default function HomePage() {
           </div>
         </section>
       </main>
-      <footer className="border-t border-border bg-card">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:px-6">
+      <footer className="border-t border-border bg-background">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:px-8">
           <p className="font-medium text-foreground">p12Vizha</p>
           <p>One platform for symposiums, tournaments, workshops, and community events.</p>
           <p>© 2026 p12Vizha</p>

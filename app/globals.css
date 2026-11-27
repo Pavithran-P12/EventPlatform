@@ -1,19 +1,25 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8f9fc;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --border: #e2e8f0;
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
+  /* Warm paper ramp: p12Vizha lives at a vizha, near printed passes and notice boards */
+  --background: #f7f4ee;
+  --foreground: #1f1b16;
+  --card: #fdfbf7;
+  --muted: #efe9df;
+  --secondary-foreground: #5e554a;
+  --muted-foreground: #756c60;
+  --border: #e4ddd1;
+  /* Leaf green from the thoranam logo is the one accent */
+  --primary: #1f7a4c;
+  --primary-hover: #19643e;
   --primary-foreground: #ffffff;
-  --accent: #eef2ff;
-  --ring: #c7d2fe;
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12);
-  --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.05), 0 16px 32px -12px rgb(79 70 229 / 0.25);
+  --accent: #e6efe8;
+  --ring: #1f7a4c;
+  /* Marigold appears only inside the entry-pass moment */
+  --marigold: #e8a317;
+  --shadow-card: 0 1px 2px rgb(31 27 22 / 0.05);
+  --shadow-lift: 0 8px 24px rgb(31 27 22 / 0.06);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
@@ -22,6 +28,8 @@
   --color-card: var(--card);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-marigold: var(--marigold);
   --color-border: var(--border);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
@@ -30,7 +38,8 @@
   --color-ring: var(--ring);
   --shadow-card: var(--shadow-card);
   --shadow-lift: var(--shadow-lift);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-instrument-sans);
+  --font-display: var(--font-instrument-serif);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -41,13 +50,13 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-instrument-sans), Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: #c7d2fe;
-  color: #1e1b4b;
+  background: #cfe3d6;
+  color: #1f1b16;
 }
 
 :focus-visible {
@@ -66,4 +75,51 @@ body {
 
 .ep-progress-slide {
   animation: ep-progress-slide 1.1s ease-in-out infinite;
+}
+
+/* Signature: the entry-pass perforation. A dashed tear-line with a notch
+   cut into each edge, used on passes and event cards only. */
+.ep-perforation {
+  position: relative;
+  height: 0;
+  border-top: 1.5px dashed var(--border);
+}
+.ep-perforation::before,
+.ep-perforation::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--notch, var(--background));
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.ep-perforation::before {
+  left: -9px;
+  clip-path: inset(0 0 0 50%);
+}
+.ep-perforation::after {
+  right: -9px;
+  clip-path: inset(0 50% 0 0);
+}
+
+@keyframes ep-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ep-rise {
+  animation: ep-rise 420ms var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ep-rise {
+    animation: none;
+  }
 }

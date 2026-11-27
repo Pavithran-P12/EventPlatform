@@ -1,14 +1,17 @@
 import Link from "next/link";
 
 import { categoryLabel, type PublicEvent } from "@/lib/db/types";
+import { formatDateRange, formatPrice, seatsLeft } from "@/lib/db/helpers";
 import {
-  formatDateRange,
-  formatPrice,
-  gradientForKey,
-  seatsLeft,
-} from "@/lib/db/helpers";
-import { CalendarIcon, GlobeIcon, MapPinIcon, UsersIcon } from "@/components/icons";
+  ArrowRightIcon,
+  CalendarIcon,
+  GlobeIcon,
+  MapPinIcon,
+  UsersIcon,
+} from "@/components/icons";
 
+// Each event reads as an entry pass: the event on top, the perforation,
+// then the practical details below the tear-line.
 export default function EventCard({ event }: { event: PublicEvent }) {
   const left = seatsLeft(event.capacity, event.registered_count);
   const soldOut = left === 0;
@@ -16,59 +19,53 @@ export default function EventCard({ event }: { event: PublicEvent }) {
   return (
     <Link
       href={`/events/${event.slug}`}
-      className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-slate-200/70 transition duration-300 hover:-translate-y-1 hover:shadow-lift"
+      className="group flex flex-col rounded-2xl border border-border bg-card shadow-card transition-colors duration-150 [--notch:var(--background)] hover:border-[#d6cdbe]"
     >
-      <div className={`relative h-36 bg-gradient-to-br ${gradientForKey(event.slug)}`}>
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent" />
-        <span className="absolute left-4 top-4 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-sm">
-          {event.organization_name}
-        </span>
-        <span className="absolute bottom-12 left-4 rounded-full bg-slate-950/55 px-2.5 py-1 text-xs font-semibold text-white">
-          {categoryLabel(event.category)}
-        </span>
-        <span
-          className={`absolute right-4 top-4 rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm ${
-            event.is_free ? "bg-emerald-500 text-white" : "bg-white/95 text-slate-800"
-          }`}
-        >
-          {formatPrice(event)}
-        </span>
-        <p className="absolute bottom-3 left-4 right-4 truncate text-lg font-bold text-white drop-shadow-sm">
-          {event.title}
-        </p>
+      <div className="flex flex-1 flex-col px-6 pb-6 pt-5">
+        <div className="flex items-center justify-between gap-4 text-[13px] text-muted-foreground">
+          <span>{categoryLabel(event.category)}</span>
+          <span className="font-mono tabular-nums text-foreground">{formatPrice(event)}</span>
+        </div>
+        <p className="mt-4 text-lg font-medium leading-6 text-foreground">{event.title}</p>
+        <p className="mt-1 truncate text-sm text-secondary-foreground">{event.organization_name}</p>
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
-        <div className="space-y-1.5 text-sm text-slate-500">
+      <div className="ep-perforation" aria-hidden="true" />
+
+      <div className="px-6 pb-5 pt-5">
+        <div className="space-y-2 text-sm text-secondary-foreground">
           <p className="flex items-center gap-2">
-            <CalendarIcon className="h-4 w-4 shrink-0 text-slate-400" />
+            <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
             {formatDateRange(event.starts_at, event.ends_at)}
           </p>
           <p className="flex items-center gap-2">
             {event.is_online ? (
-              <GlobeIcon className="h-4 w-4 shrink-0 text-slate-400" />
+              <GlobeIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
             ) : (
-              <MapPinIcon className="h-4 w-4 shrink-0 text-slate-400" />
+              <MapPinIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
             )}
-            <span className="truncate">{event.is_online ? "Online event" : (event.location ?? "Location TBA")}</span>
+            <span className="truncate">
+              {event.is_online ? "Online event" : (event.location ?? "Location TBA")}
+            </span>
           </p>
-          <p className="flex items-center gap-2">
-            <UsersIcon className="h-4 w-4 shrink-0 text-slate-400" />
+          <p className="flex items-center gap-2 tabular-nums">
+            <UsersIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
             {event.registered_count} registered
             {event.capacity ? ` · ${event.capacity} seats` : ""}
           </p>
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
+        <div className="mt-5 flex items-center justify-between text-sm">
           {soldOut ? (
-            <span className="text-sm font-semibold text-red-600">Sold out</span>
+            <span className="text-[#b42318]">Sold out</span>
           ) : left !== null && left <= 20 ? (
-            <span className="text-sm font-semibold text-amber-600">Only {left} seats left</span>
+            <span className="text-[#9a5b00]">Only {left} seats left</span>
           ) : (
-            <span className="text-sm font-medium text-emerald-600">Registration open</span>
+            <span className="text-primary">Registration open</span>
           )}
-          <span className="text-sm font-semibold text-indigo-600 transition group-hover:translate-x-0.5">
-            View details →
+          <span className="inline-flex items-center gap-1 text-foreground">
+            View details
+            <ArrowRightIcon className="h-4 w-4 text-muted-foreground transition-colors duration-150 group-hover:text-foreground" />
           </span>
         </div>
       </div>
