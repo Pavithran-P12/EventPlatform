@@ -1,0 +1,2544 @@
+From 81b32bb9a6f9725b947ff9abec366522c4115206 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 22:31:09 +0000
+Subject: [PATCH 1/2] Unslop the home page: warm paper palette, leaf-green
+ accent, product preview hero, entry-pass event cards
+
+Redesign by the unslop skill (by Damir Sokolovsky, @heydamir, CC BY 4.0).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WPTR4JchTVKPWiM6v1Eqvt
+---
+ app/globals.css                  |  88 +++++++++++++----
+ app/layout.tsx                   |  15 ++-
+ app/page.tsx                     | 160 ++++++++++---------------------
+ components/event-card.tsx        |  75 +++++++--------
+ components/icons.tsx             |   4 +-
+ components/organiser-preview.tsx | 147 ++++++++++++++++++++++++++++
+ components/site-header-view.tsx  |  20 ++--
+ 7 files changed, 329 insertions(+), 180 deletions(-)
+ create mode 100644 components/organiser-preview.tsx
+
+diff --git a/app/globals.css b/app/globals.css
+index 9696dae..80ef373 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -1,19 +1,25 @@
+ @import "tailwindcss";
+ 
+ :root {
+-  --background: #f8f9fc;
+-  --foreground: #0f172a;
+-  --card: #ffffff;
+-  --muted: #f1f5f9;
+-  --muted-foreground: #64748b;
+-  --border: #e2e8f0;
+-  --primary: #4f46e5;
+-  --primary-hover: #4338ca;
++  /* Warm paper ramp: p12Vizha lives at a vizha, near printed passes and notice boards */
++  --background: #f7f4ee;
++  --foreground: #1f1b16;
++  --card: #fdfbf7;
++  --muted: #efe9df;
++  --secondary-foreground: #5e554a;
++  --muted-foreground: #756c60;
++  --border: #e4ddd1;
++  /* Leaf green from the thoranam logo is the one accent */
++  --primary: #1f7a4c;
++  --primary-hover: #19643e;
+   --primary-foreground: #ffffff;
+-  --accent: #eef2ff;
+-  --ring: #c7d2fe;
+-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12);
+-  --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.05), 0 16px 32px -12px rgb(79 70 229 / 0.25);
++  --accent: #e6efe8;
++  --ring: #1f7a4c;
++  /* Marigold appears only inside the entry-pass moment */
++  --marigold: #e8a317;
++  --shadow-card: 0 1px 2px rgb(31 27 22 / 0.05);
++  --shadow-lift: 0 8px 24px rgb(31 27 22 / 0.06);
++  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+ }
+ 
+ @theme inline {
+@@ -22,6 +28,8 @@
+   --color-card: var(--card);
+   --color-muted: var(--muted);
+   --color-muted-foreground: var(--muted-foreground);
++  --color-secondary-foreground: var(--secondary-foreground);
++  --color-marigold: var(--marigold);
+   --color-border: var(--border);
+   --color-primary: var(--primary);
+   --color-primary-hover: var(--primary-hover);
+@@ -30,7 +38,8 @@
+   --color-ring: var(--ring);
+   --shadow-card: var(--shadow-card);
+   --shadow-lift: var(--shadow-lift);
+-  --font-sans: var(--font-geist-sans);
++  --font-sans: var(--font-instrument-sans);
++  --font-display: var(--font-instrument-serif);
+   --font-mono: var(--font-geist-mono);
+ }
+ 
+@@ -41,13 +50,13 @@ html {
+ body {
+   background: var(--background);
+   color: var(--foreground);
+-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
++  font-family: var(--font-instrument-sans), Arial, Helvetica, sans-serif;
+   -webkit-font-smoothing: antialiased;
+ }
+ 
+ ::selection {
+-  background: #c7d2fe;
+-  color: #1e1b4b;
++  background: #cfe3d6;
++  color: #1f1b16;
+ }
+ 
+ :focus-visible {
+@@ -67,3 +76,50 @@ body {
+ .ep-progress-slide {
+   animation: ep-progress-slide 1.1s ease-in-out infinite;
+ }
++
++/* Signature: the entry-pass perforation. A dashed tear-line with a notch
++   cut into each edge, used on passes and event cards only. */
++.ep-perforation {
++  position: relative;
++  height: 0;
++  border-top: 1.5px dashed var(--border);
++}
++.ep-perforation::before,
++.ep-perforation::after {
++  content: "";
++  position: absolute;
++  top: -8px;
++  width: 16px;
++  height: 16px;
++  border-radius: 9999px;
++  background: var(--notch, var(--background));
++  box-shadow: inset 0 0 0 1px var(--border);
++}
++.ep-perforation::before {
++  left: -9px;
++  clip-path: inset(0 0 0 50%);
++}
++.ep-perforation::after {
++  right: -9px;
++  clip-path: inset(0 50% 0 0);
++}
++
++@keyframes ep-rise {
++  from {
++    opacity: 0;
++    transform: translateY(8px);
++  }
++  to {
++    opacity: 1;
++    transform: none;
++  }
++}
++.ep-rise {
++  animation: ep-rise 420ms var(--ease) both;
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .ep-rise {
++    animation: none;
++  }
++}
+diff --git a/app/layout.tsx b/app/layout.tsx
+index f561284..f0dc0e0 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -1,15 +1,22 @@
+ import type { Metadata } from "next";
+-import { Geist, Geist_Mono } from "next/font/google";
++import { Geist_Mono, Instrument_Sans, Instrument_Serif } from "next/font/google";
+ import { Suspense } from "react";
+ import "./globals.css";
+ 
+ import NavigationProgress from "@/components/navigation-progress";
+ 
+-const geistSans = Geist({
+-  variable: "--font-geist-sans",
++const instrumentSans = Instrument_Sans({
++  variable: "--font-instrument-sans",
+   subsets: ["latin"],
+ });
+ 
++// Display serif for large headlines only
++const instrumentSerif = Instrument_Serif({
++  variable: "--font-instrument-serif",
++  subsets: ["latin"],
++  weight: "400",
++});
++
+ const geistMono = Geist_Mono({
+   variable: "--font-geist-mono",
+   subsets: ["latin"],
+@@ -25,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
+   return (
+     <html
+       lang="en"
+-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
++      className={`${instrumentSans.variable} ${instrumentSerif.variable} ${geistMono.variable} h-full antialiased`}
+     >
+       <body className="min-h-full flex flex-col">
+         <Suspense fallback={null}>
+diff --git a/app/page.tsx b/app/page.tsx
+index bbef728..8e0413b 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -8,8 +8,8 @@ import {
+   CheckCircleIcon,
+   FormIcon,
+   LayoutGridIcon,
+-  SparklesIcon,
+ } from "@/components/icons";
++import OrganiserPreview from "@/components/organiser-preview";
+ import { SiteHeader } from "@/components/site-header";
+ import { getPublicEvents } from "@/lib/db/queries";
+ 
+@@ -37,18 +37,12 @@ const features = [
+ ];
+ 
+ const eventTypes = [
+-  "College symposiums",
+-  "Sports tournaments",
+-  "Workshops",
+-  "Community events",
+-  "Conferences",
+-  "Alumni meets",
+-];
+-
+-const stats = [
+-  { value: "6+", label: "Event formats supported" },
+-  { value: "4", label: "Reusable modules" },
+-  { value: "1", label: "Dashboard for everything" },
++  "college symposiums",
++  "sports tournaments",
++  "workshops",
++  "community events",
++  "conferences",
++  "alumni meets",
+ ];
+ 
+ async function FeaturedEvents() {
+@@ -56,15 +50,15 @@ async function FeaturedEvents() {
+   const featured = events.slice(0, 3);
+   if (featured.length === 0) {
+     return (
+-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+-        <p className="font-medium text-slate-700">New events are being published</p>
+-        <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
++      <div className="rounded-2xl border border-dashed border-[#d6cdbe] bg-card px-6 py-12 text-center">
++        <p className="font-medium text-foreground">New events are being published</p>
++        <p className="mx-auto mt-1 max-w-sm text-sm text-secondary-foreground">
+           Organisers are setting up right now. Browse the discovery page or
+           create the first event for your organisation.
+         </p>
+         <Link
+           href="/dashboard/events/new"
+-          className="mt-5 inline-block rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
++          className="mt-6 inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover"
+         >
+           Create an event
+         </Link>
+@@ -72,7 +66,7 @@ async function FeaturedEvents() {
+     );
+   }
+   return (
+-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
++    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+       {featured.map((event) => (
+         <EventCard key={event.id} event={event} />
+       ))}
+@@ -89,85 +83,43 @@ export default function HomePage() {
+         <SiteHeader />
+       </Suspense>
+       <main className="flex-1">
+-        <section className="relative overflow-hidden">
+-          <div
+-            className="pointer-events-none absolute inset-0"
+-            aria-hidden="true"
+-          >
+-            <div className="absolute -top-32 left-1/2 h-96 w-[42rem] -translate-x-1/2 rounded-full bg-indigo-400/20 blur-3xl" />
+-            <div className="absolute right-[-6rem] top-24 h-72 w-72 rounded-full bg-violet-400/20 blur-3xl" />
+-            <div className="absolute left-[-6rem] top-64 h-72 w-72 rounded-full bg-sky-400/15 blur-3xl" />
+-          </div>
+-          <div className="relative mx-auto max-w-7xl px-4 pb-20 pt-16 text-center sm:px-6 sm:pt-24">
+-            <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white/80 px-3.5 py-1.5 text-sm font-medium text-primary shadow-sm">
+-              <SparklesIcon className="h-4 w-4" />
+-              For organisers who would rather run events than spreadsheets
+-            </span>
+-            <h1 className="mx-auto mt-7 max-w-3xl text-4xl font-bold leading-[1.08] tracking-tight sm:text-6xl">
+-              Run any event.{" "}
+-              <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-600 bg-clip-text text-transparent">
+-                Reuse everything.
+-              </span>
++        <section className="mx-auto grid max-w-7xl items-center gap-16 px-4 pb-24 pt-16 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:pt-24">
++          <div className="ep-rise max-w-xl">
++            <h1 className="font-display text-[44px] leading-[1.04] tracking-[-0.02em] text-foreground sm:text-[64px] sm:tracking-[-0.03em]">
++              Registrations, payments and check-in for every event you run
+             </h1>
+-            <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">
+-              Create events, collect registrations and payments, publish
+-              schedules, and check people in — one platform for symposiums,
+-              tournaments, workshops, and community events.
++            <p className="mt-6 text-lg leading-[30px] text-secondary-foreground">
++              Create the event, collect fees online, publish the schedule and
++              check people in at the gate. One platform for {eventTypes.slice(0, -1).join(", ")} and {eventTypes.at(-1)}.
+             </p>
+-            <div className="mt-9 flex flex-wrap justify-center gap-3">
++            <div className="mt-10 flex flex-wrap items-center gap-3">
+               <Link
+                 href="/dashboard/events/new"
+-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 font-medium text-primary-foreground shadow-lg shadow-indigo-600/25 transition hover:bg-primary-hover"
++                className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-primary px-5 font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover"
+               >
+                 Create your event
+                 <ArrowRightIcon className="h-4 w-4" />
+               </Link>
+               <Link
+                 href="/events"
+-                className="rounded-xl border border-border bg-card px-6 py-3 font-medium shadow-sm transition hover:bg-muted"
++                className="inline-flex h-12 items-center rounded-[10px] border border-border bg-card px-5 font-medium text-foreground transition-colors duration-150 hover:bg-muted"
+               >
+                 Browse events
+               </Link>
+             </div>
+-            <div className="mt-10 flex flex-wrap justify-center gap-2">
+-              {eventTypes.map((type) => (
+-                <span
+-                  key={type}
+-                  className="rounded-full border border-border bg-white/80 px-3.5 py-1.5 text-sm text-muted-foreground shadow-sm"
+-                >
+-                  {type}
+-                </span>
+-              ))}
+-            </div>
+-            <dl className="mx-auto mt-14 grid max-w-2xl grid-cols-3 gap-6 border-t border-border/80 pt-8">
+-              {stats.map((stat) => (
+-                <div key={stat.label}>
+-                  <dt className="order-2 mt-1 block text-xs font-medium uppercase tracking-wide text-muted-foreground sm:text-sm sm:normal-case sm:tracking-normal">
+-                    {stat.label}
+-                  </dt>
+-                  <dd className="text-2xl font-bold tracking-tight sm:text-3xl">
+-                    {stat.value}
+-                  </dd>
+-                </div>
+-              ))}
+-            </dl>
++          </div>
++          <div className="ep-rise [animation-delay:60ms]">
++            <OrganiserPreview />
+           </div>
+         </section>
+ 
+-        <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
+-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
++        <section className="mx-auto max-w-7xl px-4 pb-24 sm:px-8">
++          <div className="grid gap-x-8 gap-y-10 border-t border-border pt-12 sm:grid-cols-2 lg:grid-cols-4">
+             {features.map((feature) => (
+-              <div
+-                key={feature.title}
+-                className="rounded-2xl border border-border bg-card p-6 shadow-card transition duration-300 hover:-translate-y-0.5 hover:shadow-lift"
+-              >
+-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-primary">
+-                  <feature.icon className="h-5 w-5" />
+-                </div>
+-                <h3 className="mt-4 font-semibold tracking-tight">
+-                  {feature.title}
+-                </h3>
+-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
++              <div key={feature.title}>
++                <feature.icon className="h-[18px] w-[18px] text-muted-foreground" />
++                <h3 className="mt-4 font-medium text-foreground">{feature.title}</h3>
++                <p className="mt-2 text-sm leading-[22px] text-secondary-foreground">
+                   {feature.text}
+                 </p>
+               </div>
+@@ -175,53 +127,43 @@ export default function HomePage() {
+           </div>
+         </section>
+ 
+-        <section className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
+-          <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
++        <section className="mx-auto max-w-7xl px-4 pb-24 sm:px-8">
++          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+             <div>
+-              <p className="text-sm font-semibold uppercase tracking-wider text-primary">
+-                Discover
+-              </p>
+-              <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
++              <h2 className="text-[28px] font-medium leading-tight text-foreground sm:text-[32px]">
+                 Featured events
+               </h2>
+-              <p className="mt-1 text-muted-foreground">
+-                Happening soon on p12Vizha
+-              </p>
++              <p className="mt-2 text-secondary-foreground">Happening soon on p12Vizha</p>
+             </div>
+             <Link
+               href="/events"
+-              className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
++              className="inline-flex items-center gap-1 text-sm font-medium text-primary transition-colors duration-150 hover:text-primary-hover"
+             >
+               View all events
+               <ArrowRightIcon className="h-4 w-4" />
+             </Link>
+           </div>
+           <Suspense
+-            fallback={<p className="text-sm text-slate-500">Loading events…</p>}
++            fallback={<p className="text-sm text-muted-foreground">Loading events…</p>}
+           >
+             <FeaturedEvents />
+           </Suspense>
+         </section>
+ 
+-        <section className="relative overflow-hidden bg-slate-950">
+-          <div
+-            className="pointer-events-none absolute inset-0"
+-            aria-hidden="true"
+-          >
+-            <div className="absolute -top-24 left-1/3 h-72 w-[36rem] rounded-full bg-indigo-600/30 blur-3xl" />
+-            <div className="absolute bottom-[-8rem] right-[-4rem] h-72 w-72 rounded-full bg-violet-600/25 blur-3xl" />
+-          </div>
+-          <div className="relative mx-auto max-w-7xl px-4 py-20 text-center sm:px-6">
+-            <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+-              Your next event, minus the chaos
+-            </h2>
+-            <p className="mx-auto mt-4 max-w-xl leading-7 text-slate-300">
+-              Set up in minutes. Reuse your forms, schedules, and settings for
+-              every event after that.
+-            </p>
++        <section className="bg-[#161513]">
++          <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-4 py-20 sm:px-8 md:flex-row md:items-center">
++            <div className="max-w-xl">
++              <h2 className="font-display text-[36px] leading-[1.08] tracking-[-0.02em] text-[#efe9de] sm:text-[44px]">
++                Your next event, minus the chaos
++              </h2>
++              <p className="mt-4 leading-7 text-[#aaa398]">
++                Set up in minutes. Reuse your forms, schedules and settings for
++                every event after that.
++              </p>
++            </div>
+             <Link
+               href="/dashboard"
+-              className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-medium text-slate-950 shadow-lg transition hover:bg-slate-100"
++              className="inline-flex h-12 shrink-0 items-center gap-2 rounded-[10px] bg-[#efe9de] px-5 font-medium text-[#161513] transition-colors duration-150 hover:bg-white"
+             >
+               Open the organiser dashboard
+               <ArrowRightIcon className="h-4 w-4" />
+@@ -229,8 +171,8 @@ export default function HomePage() {
+           </div>
+         </section>
+       </main>
+-      <footer className="border-t border-border bg-card">
+-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:px-6">
++      <footer className="border-t border-border bg-background">
++        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:px-8">
+           <p className="font-medium text-foreground">p12Vizha</p>
+           <p>One platform for symposiums, tournaments, workshops, and community events.</p>
+           <p>© 2026 p12Vizha</p>
+diff --git a/components/event-card.tsx b/components/event-card.tsx
+index a9dd906..3b993a3 100644
+--- a/components/event-card.tsx
++++ b/components/event-card.tsx
+@@ -1,14 +1,17 @@
+ import Link from "next/link";
+ 
+ import { categoryLabel, type PublicEvent } from "@/lib/db/types";
++import { formatDateRange, formatPrice, seatsLeft } from "@/lib/db/helpers";
+ import {
+-  formatDateRange,
+-  formatPrice,
+-  gradientForKey,
+-  seatsLeft,
+-} from "@/lib/db/helpers";
+-import { CalendarIcon, GlobeIcon, MapPinIcon, UsersIcon } from "@/components/icons";
++  ArrowRightIcon,
++  CalendarIcon,
++  GlobeIcon,
++  MapPinIcon,
++  UsersIcon,
++} from "@/components/icons";
+ 
++// Each event reads as an entry pass: the event on top, the perforation,
++// then the practical details below the tear-line.
+ export default function EventCard({ event }: { event: PublicEvent }) {
+   const left = seatsLeft(event.capacity, event.registered_count);
+   const soldOut = left === 0;
+@@ -16,59 +19,53 @@ export default function EventCard({ event }: { event: PublicEvent }) {
+   return (
+     <Link
+       href={`/events/${event.slug}`}
+-      className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-slate-200/70 transition duration-300 hover:-translate-y-1 hover:shadow-lift"
++      className="group flex flex-col rounded-2xl border border-border bg-card shadow-card transition-colors duration-150 [--notch:var(--background)] hover:border-[#d6cdbe]"
+     >
+-      <div className={`relative h-36 bg-gradient-to-br ${gradientForKey(event.slug)}`}>
+-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent" />
+-        <span className="absolute left-4 top-4 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-sm">
+-          {event.organization_name}
+-        </span>
+-        <span className="absolute bottom-12 left-4 rounded-full bg-slate-950/55 px-2.5 py-1 text-xs font-semibold text-white">
+-          {categoryLabel(event.category)}
+-        </span>
+-        <span
+-          className={`absolute right-4 top-4 rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm ${
+-            event.is_free ? "bg-emerald-500 text-white" : "bg-white/95 text-slate-800"
+-          }`}
+-        >
+-          {formatPrice(event)}
+-        </span>
+-        <p className="absolute bottom-3 left-4 right-4 truncate text-lg font-bold text-white drop-shadow-sm">
+-          {event.title}
+-        </p>
++      <div className="flex flex-1 flex-col px-6 pb-6 pt-5">
++        <div className="flex items-center justify-between gap-4 text-[13px] text-muted-foreground">
++          <span>{categoryLabel(event.category)}</span>
++          <span className="font-mono tabular-nums text-foreground">{formatPrice(event)}</span>
++        </div>
++        <p className="mt-4 text-lg font-medium leading-6 text-foreground">{event.title}</p>
++        <p className="mt-1 truncate text-sm text-secondary-foreground">{event.organization_name}</p>
+       </div>
+ 
+-      <div className="flex flex-1 flex-col p-5">
+-        <div className="space-y-1.5 text-sm text-slate-500">
++      <div className="ep-perforation" aria-hidden="true" />
++
++      <div className="px-6 pb-5 pt-5">
++        <div className="space-y-2 text-sm text-secondary-foreground">
+           <p className="flex items-center gap-2">
+-            <CalendarIcon className="h-4 w-4 shrink-0 text-slate-400" />
++            <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+             {formatDateRange(event.starts_at, event.ends_at)}
+           </p>
+           <p className="flex items-center gap-2">
+             {event.is_online ? (
+-              <GlobeIcon className="h-4 w-4 shrink-0 text-slate-400" />
++              <GlobeIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+             ) : (
+-              <MapPinIcon className="h-4 w-4 shrink-0 text-slate-400" />
++              <MapPinIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+             )}
+-            <span className="truncate">{event.is_online ? "Online event" : (event.location ?? "Location TBA")}</span>
++            <span className="truncate">
++              {event.is_online ? "Online event" : (event.location ?? "Location TBA")}
++            </span>
+           </p>
+-          <p className="flex items-center gap-2">
+-            <UsersIcon className="h-4 w-4 shrink-0 text-slate-400" />
++          <p className="flex items-center gap-2 tabular-nums">
++            <UsersIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+             {event.registered_count} registered
+             {event.capacity ? ` · ${event.capacity} seats` : ""}
+           </p>
+         </div>
+ 
+-        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
++        <div className="mt-5 flex items-center justify-between text-sm">
+           {soldOut ? (
+-            <span className="text-sm font-semibold text-red-600">Sold out</span>
++            <span className="text-[#b42318]">Sold out</span>
+           ) : left !== null && left <= 20 ? (
+-            <span className="text-sm font-semibold text-amber-600">Only {left} seats left</span>
++            <span className="text-[#9a5b00]">Only {left} seats left</span>
+           ) : (
+-            <span className="text-sm font-medium text-emerald-600">Registration open</span>
++            <span className="text-primary">Registration open</span>
+           )}
+-          <span className="text-sm font-semibold text-indigo-600 transition group-hover:translate-x-0.5">
+-            View details →
++          <span className="inline-flex items-center gap-1 text-foreground">
++            View details
++            <ArrowRightIcon className="h-4 w-4 text-muted-foreground transition-colors duration-150 group-hover:text-foreground" />
+           </span>
+         </div>
+       </div>
+diff --git a/components/icons.tsx b/components/icons.tsx
+index 3c70210..52a74d8 100644
+--- a/components/icons.tsx
++++ b/components/icons.tsx
+@@ -5,7 +5,7 @@ function base(props: IconProps) {
+     className: props.className ?? "h-5 w-5",
+     fill: "none",
+     stroke: "currentColor",
+-    strokeWidth: 1.8,
++    strokeWidth: 1.5,
+     strokeLinecap: "round" as const,
+     strokeLinejoin: "round" as const,
+     viewBox: "0 0 24 24",
+@@ -19,7 +19,7 @@ export function LogoMark({ className }: IconProps) {
+   return (
+     <svg
+       viewBox="0 0 256 256"
+-      className={`shrink-0 drop-shadow-sm ${className ?? "h-9 w-9"}`}
++      className={`shrink-0 ${className ?? "h-8 w-8"}`}
+       aria-hidden="true"
+     >
+       <path fill="#1F7A4C" d="M60 8H196A52 52 0 0 1 248 60V196A52 52 0 0 1 196 248H60A52 52 0 0 1 8 196V60A52 52 0 0 1 60 8Z" />
+diff --git a/components/organiser-preview.tsx b/components/organiser-preview.tsx
+new file mode 100644
+index 0000000..0cdaa4e
+--- /dev/null
++++ b/components/organiser-preview.tsx
+@@ -0,0 +1,147 @@
++import { CheckCircleIcon, LogoMark } from "@/components/icons";
++
++// Static product preview for the landing hero: an organiser's event screen
++// with an entry pass being checked in at the gate. Sample data only.
++
++const registrations = [
++  { name: "Divya Ramesh", pass: "Paper presentation", status: "Checked in" },
++  { name: "Arjun Krishnan", pass: "Coding contest", status: "Paid" },
++  { name: "Fathima Nazreen", pass: "Technical quiz", status: "Paid" },
++  { name: "Karthik Selvam", pass: "Coding contest", status: "Pending" },
++  { name: "Sneha Iyer", pass: "Paper presentation", status: "Paid" },
++] as const;
++
++const statusDot: Record<(typeof registrations)[number]["status"], string> = {
++  "Checked in": "bg-primary",
++  Paid: "bg-[#8a8174]",
++  Pending: "bg-marigold",
++};
++
++const stats = [
++  { label: "Registered", value: "184", meta: "of 250 seats" },
++  { label: "Fees collected", value: "₹50,400", meta: "168 paid" },
++  { label: "Checked in", value: "112", meta: "since 08:30" },
++];
++
++// A fixed 9 x 9 pattern drawn like a pass code. Decorative, not scannable.
++const CODE = [
++  "111010111",
++  "101001101",
++  "111011111",
++  "000110000",
++  "110101011",
++  "001011100",
++  "111001010",
++  "101110011",
++  "111010101",
++];
++
++function PassCode() {
++  return (
++    <svg viewBox="0 0 9 9" className="h-14 w-14" aria-hidden="true" shapeRendering="crispEdges">
++      {CODE.flatMap((row, y) =>
++        [...row].map((cell, x) =>
++          cell === "1" ? (
++            <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="#1f1b16" />
++          ) : null,
++        ),
++      )}
++    </svg>
++  );
++}
++
++function EntryPass() {
++  // Notches are cut out with a mask at the perforation line (y = 152px),
++  // so the pass reads correctly over the window and the page alike.
++  const notch =
++    "radial-gradient(circle 8px at 0 152px, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 8px at 100% 152px, #0000 97%, #000) right / 51% 100% no-repeat";
++  return (
++    <div
++      className="w-60 rounded-[14px] bg-[#fffdf8] shadow-[0_12px_32px_rgb(31_27_22/0.14)]"
++      style={{ mask: notch, WebkitMask: notch }}
++    >
++      <div className="flex h-12 items-center justify-between rounded-t-[14px] bg-marigold px-4 text-[13px] text-[#3a2a05]">
++        <span className="flex items-center gap-2">
++          <LogoMark className="h-5 w-5" />
++          Entry pass
++        </span>
++        <span>Day 1</span>
++      </div>
++      <div className="h-[104px] px-4 pt-4">
++        <p className="text-[13px] text-muted-foreground">Thendral 2027</p>
++        <p className="mt-1 text-lg font-medium leading-6 text-foreground">Divya Ramesh</p>
++        <p className="mt-1 text-[13px] text-secondary-foreground">Paper presentation</p>
++      </div>
++      <div className="mx-4 border-t-[1.5px] border-dashed border-[#e4ddd1]" aria-hidden="true" />
++      <div className="flex items-center gap-4 px-4 py-4">
++        <PassCode />
++        <div className="text-[13px]">
++          <p className="font-mono text-foreground">TH27-0418</p>
++          <p className="mt-1 flex items-center gap-1 text-primary">
++            <CheckCircleIcon className="h-4 w-4" />
++            Checked in 09:42
++          </p>
++        </div>
++      </div>
++    </div>
++  );
++}
++
++export default function OrganiserPreview() {
++  return (
++    <div className="relative md:pb-16 md:pr-10">
++      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-lift">
++        <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
++          <div className="min-w-0">
++            <p className="truncate font-medium text-foreground">Thendral 2027 · Inter-college symposium</p>
++            <p className="mt-1 truncate text-[13px] text-muted-foreground">
++              14–15 Feb 2027 · Main Auditorium, Coimbatore
++            </p>
++          </div>
++          <span className="hidden shrink-0 rounded-md border border-border px-2 py-1 text-xs text-secondary-foreground sm:inline">
++            Registration open
++          </span>
++        </div>
++
++        <dl className="grid grid-cols-3 border-b border-border">
++          {stats.map((stat, i) => (
++            <div key={stat.label} className={`px-4 py-4 sm:px-6 ${i > 0 ? "border-l border-border" : ""}`}>
++              <dt className="text-[13px] text-muted-foreground">{stat.label}</dt>
++              <dd className="mt-1 text-xl font-medium tabular-nums text-foreground sm:text-2xl">{stat.value}</dd>
++              <dd className="mt-1 font-mono text-xs text-muted-foreground">{stat.meta}</dd>
++            </div>
++          ))}
++        </dl>
++
++        <table className="w-full text-left text-sm">
++          <thead>
++            <tr className="text-[13px] text-muted-foreground">
++              <th className="px-6 pb-2 pt-4 font-normal">Participant</th>
++              <th className="px-6 pb-2 pt-4 font-normal">Status</th>
++              <th className="hidden px-6 pb-2 pt-4 font-normal sm:table-cell">Pass</th>
++            </tr>
++          </thead>
++          <tbody>
++            {registrations.map((row) => (
++              <tr key={row.name} className="h-10 border-t border-border/70">
++                <td className="px-6 text-foreground">{row.name}</td>
++                <td className="px-6 text-secondary-foreground">
++                  <span className="inline-flex items-center gap-2">
++                    <span className={`h-1.5 w-1.5 rounded-full ${statusDot[row.status]}`} />
++                    {row.status}
++                  </span>
++                </td>
++                <td className="hidden px-6 text-muted-foreground sm:table-cell">{row.pass}</td>
++              </tr>
++            ))}
++          </tbody>
++        </table>
++        <div className="h-4" />
++      </div>
++
++      <div className="absolute bottom-0 right-0 hidden rotate-[-2deg] md:block">
++        <EntryPass />
++      </div>
++    </div>
++  );
++}
+diff --git a/components/site-header-view.tsx b/components/site-header-view.tsx
+index c0c680b..2d394b6 100644
+--- a/components/site-header-view.tsx
++++ b/components/site-header-view.tsx
+@@ -9,21 +9,21 @@ export function SiteHeaderView({
+   displayName: string | null;
+ }) {
+   return (
+-    <header className="sticky top-0 z-40 border-b border-border/80 bg-background/85 backdrop-blur-md">
+-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+-        <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
++    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
++      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8">
++        <Link href="/" className="flex items-center gap-2 text-[17px] font-medium">
+           <LogoMark />
+           p12Vizha
+         </Link>
+-        <nav className="hidden items-center gap-7 text-sm font-medium text-muted-foreground md:flex">
+-          <Link href="/events" className="transition hover:text-foreground">
++        <nav className="hidden items-center gap-8 text-sm text-secondary-foreground md:flex">
++          <Link href="/events" className="transition-colors duration-150 hover:text-foreground">
+             Discover events
+           </Link>
+-          <Link href="/dashboard" className="transition hover:text-foreground">
++          <Link href="/dashboard" className="transition-colors duration-150 hover:text-foreground">
+             For organisers
+           </Link>
+         </nav>
+-        <div className="flex items-center gap-2">
++        <div className="flex items-center gap-4">
+           {displayName ? (
+             <>
+               <span className="hidden max-w-40 truncate text-sm text-muted-foreground sm:inline">
+@@ -31,7 +31,7 @@ export function SiteHeaderView({
+               </span>
+               <Link
+                 href="/dashboard"
+-                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary-hover"
++                className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover"
+               >
+                 Dashboard
+               </Link>
+@@ -41,13 +41,13 @@ export function SiteHeaderView({
+             <>
+               <Link
+                 href="/login"
+-                className="rounded-lg px-4 py-2 text-sm font-medium transition hover:bg-muted"
++                className="text-sm text-secondary-foreground transition-colors duration-150 hover:text-foreground"
+               >
+                 Sign in
+               </Link>
+               <Link
+                 href="/login"
+-                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary-hover"
++                className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover"
+               >
+                 Organiser dashboard
+               </Link>
+-- 
+2.43.0
+
+
+From ac94fec1db98740b8b3c821ae047194c4936798b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 23:49:04 +0000
+Subject: [PATCH 2/2] Unslop the rest of the app: events list, event detail,
+ login, checkout and dashboard
+
+Warm paper palette and leaf-green accent everywhere, no gradients or blurred blobs,
+medium-weight type, hairline-bordered surfaces, plain grey icons.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WPTR4JchTVKPWiM6v1Eqvt
+---
+ app/dashboard/events/[id]/page.tsx            | 32 +++----
+ .../events/[id]/participants/page.tsx         | 82 +++++++++---------
+ app/dashboard/events/event-form.tsx           | 50 +++++------
+ app/dashboard/events/new/page.tsx             |  6 +-
+ app/dashboard/events/page.tsx                 | 71 ++++++++-------
+ app/dashboard/layout.tsx                      | 44 +++++-----
+ .../create-organization-form.tsx              | 14 +--
+ app/dashboard/organizations/new/page.tsx      |  8 +-
+ app/dashboard/page.tsx                        | 56 ++++++------
+ app/events/[slug]/checkout/cancel/page.tsx    | 14 +--
+ app/events/[slug]/checkout/return/page.tsx    | 26 +++---
+ app/events/[slug]/page.tsx                    | 86 +++++++++----------
+ app/events/[slug]/registration-form.tsx       | 76 ++++++++--------
+ app/events/events-explorer.tsx                | 36 ++++----
+ app/events/loading.tsx                        |  2 +-
+ app/events/page.tsx                           |  2 +-
+ app/login/login-form.tsx                      |  6 +-
+ app/login/page.tsx                            | 17 ++--
+ components/confirm-action.tsx                 | 12 +--
+ components/nav-link.tsx                       |  2 +-
+ components/navigation-progress.tsx            |  8 +-
+ components/page-skeleton.tsx                  |  8 +-
+ components/spinner.tsx                        |  2 +-
+ 23 files changed, 320 insertions(+), 340 deletions(-)
+
+diff --git a/app/dashboard/events/[id]/page.tsx b/app/dashboard/events/[id]/page.tsx
+index 23acd1c..304564e 100644
+--- a/app/dashboard/events/[id]/page.tsx
++++ b/app/dashboard/events/[id]/page.tsx
+@@ -28,10 +28,10 @@ function toLocalInput(iso: string): string {
+ }
+ 
+ const STATUS_STYLES: Record<string, string> = {
+-  draft: "bg-amber-50 text-amber-700 ring-amber-600/20",
+-  published: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
++  draft: "bg-[#fbf1dc] text-[#8a5300] ring-marigold/30",
++  published: "bg-accent text-primary ring-primary/20",
+   cancelled: "bg-red-50 text-red-700 ring-red-600/20",
+-  completed: "bg-slate-100 text-slate-600 ring-slate-500/20",
++  completed: "bg-muted text-secondary-foreground ring-border",
+ };
+ 
+ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
+@@ -64,24 +64,24 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
+   };
+ 
+   const buttonClass =
+-    "rounded-xl px-4 py-2 text-sm font-semibold ring-1 transition disabled:opacity-60";
++    "rounded-[10px] px-4 py-2 text-sm font-medium ring-1 transition-colors duration-150 disabled:opacity-60";
+ 
+   return (
+     <div className="mx-auto max-w-3xl">
+       <div className="flex flex-wrap items-start justify-between gap-4">
+         <div>
+-          <Link href="/dashboard/events" className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
++          <Link href="/dashboard/events" className="text-sm font-medium text-primary hover:text-primary-hover">
+             ← All events
+           </Link>
+-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{event.title}</h1>
+-          <p className="mt-1 text-sm text-slate-500">
++          <h1 className="mt-2 text-2xl font-medium text-foreground">{event.title}</h1>
++          <p className="mt-1 text-sm text-muted-foreground">
+             {formatDateRange(event.starts_at, event.ends_at)} ·{" "}
+             {event.is_online ? "Online" : (event.location ?? "Location TBA")} ·{" "}
+             {formatPrice(event)} · {registered} registered
+             {event.capacity ? ` of ${event.capacity}` : ""}
+           </p>
+         </div>
+-        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold capitalize ring-1 ring-inset ${STATUS_STYLES[event.status]}`}>
++        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium capitalize ring-1 ring-inset ${STATUS_STYLES[event.status]}`}>
+           {event.status}
+         </span>
+       </div>
+@@ -90,7 +90,7 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
+         {event.status === "draft" ? (
+           <form action={publishEventAction}>
+             <input type="hidden" name="eventId" value={event.id} />
+-            <button type="submit" className={`${buttonClass} bg-indigo-600 text-white ring-indigo-600 hover:bg-indigo-700`}>
++            <button type="submit" className={`${buttonClass} bg-primary text-white ring-primary/30 hover:bg-primary-hover`}>
+               Publish event
+             </button>
+           </form>
+@@ -99,16 +99,16 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
+           <>
+             <form action={unpublishEventAction}>
+               <input type="hidden" name="eventId" value={event.id} />
+-              <button type="submit" className={`${buttonClass} bg-white text-slate-700 ring-slate-300 hover:bg-slate-50`}>
++              <button type="submit" className={`${buttonClass} bg-card text-secondary-foreground ring-[#d6cdbe] hover:bg-muted/60`}>
+                 Unpublish
+               </button>
+             </form>
+-            <Link href={`/events/${event.slug}`} className={`${buttonClass} bg-white text-indigo-700 ring-indigo-200 hover:bg-indigo-50`}>
++            <Link href={`/events/${event.slug}`} className={`${buttonClass} bg-card text-primary ring-primary/30 hover:bg-accent`}>
+               View public page
+             </Link>
+           </>
+         ) : null}
+-        <Link href={`/dashboard/events/${event.id}/participants`} className={`${buttonClass} bg-white text-slate-700 ring-slate-300 hover:bg-slate-50`}>
++        <Link href={`/dashboard/events/${event.id}/participants`} className={`${buttonClass} bg-card text-secondary-foreground ring-[#d6cdbe] hover:bg-muted/60`}>
+           Participants ({registered})
+         </Link>
+         {event.status !== "cancelled" ? (
+@@ -116,7 +116,7 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
+             action={cancelEventAction}
+             fields={{ eventId: event.id }}
+             triggerLabel="Cancel event"
+-            triggerClassName={`${buttonClass} bg-white text-red-600 ring-red-200 hover:bg-red-50`}
++            triggerClassName={`${buttonClass} bg-card text-red-600 ring-red-200 hover:bg-red-50`}
+             title="Cancel this event?"
+             description={`"${event.title}" will be marked cancelled and removed from public listings. Existing registrations stay on record. This cannot be undone.`}
+             confirmLabel="Cancel event"
+@@ -127,7 +127,7 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
+             action={deleteEventAction}
+             fields={{ eventId: event.id }}
+             triggerLabel="Delete draft"
+-            triggerClassName={`${buttonClass} bg-white text-red-600 ring-red-200 hover:bg-red-50`}
++            triggerClassName={`${buttonClass} bg-card text-red-600 ring-red-200 hover:bg-red-50`}
+             title="Delete this draft?"
+             description={`"${event.title}" and its setup will be permanently deleted. This cannot be undone.`}
+             confirmLabel="Delete draft"
+@@ -135,8 +135,8 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
+         ) : null}
+       </div>
+ 
+-      <div className="mt-6 rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200/70">
+-        <h2 className="text-base font-semibold text-slate-900">Event details</h2>
++      <div className="mt-6 rounded-2xl bg-card p-6 border border-border">
++        <h2 className="text-base font-medium text-foreground">Event details</h2>
+         <div className="mt-4">
+           <EditEventForm eventId={event.id} initial={initial} />
+         </div>
+diff --git a/app/dashboard/events/[id]/participants/page.tsx b/app/dashboard/events/[id]/participants/page.tsx
+index fb5bf72..a0bf103 100644
+--- a/app/dashboard/events/[id]/participants/page.tsx
++++ b/app/dashboard/events/[id]/participants/page.tsx
+@@ -15,22 +15,22 @@ import ConfirmAction from "@/components/confirm-action";
+ import PageSkeleton from "@/components/page-skeleton";
+ 
+ const STATUS_STYLES: Record<string, string> = {
+-  confirmed: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+-  pending_payment: "bg-amber-50 text-amber-700 ring-amber-600/20",
+-  cancelled: "bg-slate-100 text-slate-500 ring-slate-500/20",
+-  waitlisted: "bg-sky-50 text-sky-700 ring-sky-600/20",
++  confirmed: "bg-accent text-primary ring-primary/20",
++  pending_payment: "bg-[#fbf1dc] text-[#8a5300] ring-marigold/30",
++  cancelled: "bg-muted text-muted-foreground ring-border",
++  waitlisted: "bg-muted text-secondary-foreground ring-border",
+ };
+ 
+ const PAYMENT_STYLES: Record<string, string> = {
+-  paid: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+-  captured: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+-  pending: "bg-amber-50 text-amber-700 ring-amber-600/20",
+-  initiated: "bg-amber-50 text-amber-700 ring-amber-600/20",
+-  approved: "bg-amber-50 text-amber-700 ring-amber-600/20",
++  paid: "bg-accent text-primary ring-primary/20",
++  captured: "bg-accent text-primary ring-primary/20",
++  pending: "bg-[#fbf1dc] text-[#8a5300] ring-marigold/30",
++  initiated: "bg-[#fbf1dc] text-[#8a5300] ring-marigold/30",
++  approved: "bg-[#fbf1dc] text-[#8a5300] ring-marigold/30",
+   failed: "bg-red-50 text-red-700 ring-red-600/20",
+-  refunded: "bg-violet-50 text-violet-700 ring-violet-600/20",
+-  partially_refunded: "bg-violet-50 text-violet-700 ring-violet-600/20",
+-  cancelled: "bg-slate-100 text-slate-500 ring-slate-500/20",
++  refunded: "bg-accent text-primary ring-primary/20",
++  partially_refunded: "bg-accent text-primary ring-primary/20",
++  cancelled: "bg-muted text-muted-foreground ring-border",
+ };
+ 
+ async function Participants({ params }: { params: Promise<{ id: string }> }) {
+@@ -51,13 +51,13 @@ async function Participants({ params }: { params: Promise<{ id: string }> }) {
+ 
+   return (
+     <div>
+-      <Link href={`/dashboard/events/${event.id}`} className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
++      <Link href={`/dashboard/events/${event.id}`} className="text-sm font-medium text-primary hover:text-primary-hover">
+         ← Back to event
+       </Link>
+       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+         <div>
+-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Participants</h1>
+-          <p className="mt-1 text-sm text-slate-500">
++          <h1 className="text-2xl font-medium text-foreground">Participants</h1>
++          <p className="mt-1 text-sm text-muted-foreground">
+             {event.title} · {activeCount} active registration{activeCount === 1 ? "" : "s"}
+             {event.capacity ? ` · capacity ${event.capacity}` : ""}
+             {collectedCents > 0
+@@ -67,79 +67,79 @@ async function Participants({ params }: { params: Promise<{ id: string }> }) {
+         </div>
+       </div>
+ 
+-      <div className="mt-6 overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-slate-200/70">
++      <div className="mt-6 overflow-hidden rounded-2xl bg-card border border-border">
+         {registrations.length === 0 ? (
+           <div className="px-6 py-14 text-center">
+-            <p className="text-sm font-medium text-slate-700">No registrations yet</p>
+-            <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
++            <p className="text-sm font-medium text-secondary-foreground">No registrations yet</p>
++            <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+               Publish the event and share its public page — registrations will
+               appear here in real time.
+             </p>
+             {event.status === "published" ? (
+-              <Link href={`/events/${event.slug}`} className="mt-4 inline-block rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
++              <Link href={`/events/${event.slug}`} className="mt-4 inline-block rounded-[10px] bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover">
+                 Open public page
+               </Link>
+             ) : null}
+           </div>
+         ) : (
+           <div className="overflow-x-auto">
+-            <table className="min-w-full divide-y divide-slate-100 text-left text-sm">
++            <table className="min-w-full divide-y divide-border text-left text-sm">
+               <thead>
+-                <tr className="text-xs uppercase tracking-wide text-slate-400">
+-                  <th className="px-5 py-3 font-semibold">Participant</th>
+-                  <th className="px-5 py-3 font-semibold">Contact</th>
+-                  <th className="px-5 py-3 font-semibold">Status</th>
+-                  <th className="px-5 py-3 font-semibold">Payment</th>
+-                  <th className="px-5 py-3 font-semibold">Registered</th>
+-                  <th className="px-5 py-3 font-semibold">Action</th>
++                <tr className="text-[13px] text-muted-foreground">
++                  <th className="px-5 py-3 font-medium">Participant</th>
++                  <th className="px-5 py-3 font-medium">Contact</th>
++                  <th className="px-5 py-3 font-medium">Status</th>
++                  <th className="px-5 py-3 font-medium">Payment</th>
++                  <th className="px-5 py-3 font-medium">Registered</th>
++                  <th className="px-5 py-3 font-medium">Action</th>
+                 </tr>
+               </thead>
+-              <tbody className="divide-y divide-slate-100">
++              <tbody className="divide-y divide-border">
+                 {registrations.map((registration) => {
+                   const paymentLabel =
+                     registration.payment_status ?? registration.order_status;
+                   return (
+-                  <tr key={registration.registration_id} className="hover:bg-slate-50/60">
+-                    <td className="px-5 py-3.5 font-medium text-slate-800">{registration.full_name}</td>
+-                    <td className="px-5 py-3.5 text-slate-500">
++                  <tr key={registration.registration_id} className="hover:bg-muted/60">
++                    <td className="px-5 py-3 font-medium text-foreground">{registration.full_name}</td>
++                    <td className="px-5 py-3 text-muted-foreground">
+                       {registration.email}
+                       {registration.phone ? <span className="block text-xs">{registration.phone}</span> : null}
+                     </td>
+-                    <td className="px-5 py-3.5">
+-                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset ${STATUS_STYLES[registration.registration_status]}`}>
++                    <td className="px-5 py-3">
++                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize ring-1 ring-inset ${STATUS_STYLES[registration.registration_status]}`}>
+                         {registration.registration_status.replace("_", " ")}
+                       </span>
+                     </td>
+-                    <td className="px-5 py-3.5">
++                    <td className="px-5 py-3">
+                       {paymentLabel ? (
+-                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset ${PAYMENT_STYLES[paymentLabel] ?? PAYMENT_STYLES.pending}`}>
++                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize ring-1 ring-inset ${PAYMENT_STYLES[paymentLabel] ?? PAYMENT_STYLES.pending}`}>
+                           {paymentLabel.replace("_", " ")}
+                           {registration.amount_cents !== null && registration.currency
+                             ? ` · ${formatMoney(registration.amount_cents, registration.currency)}`
+                             : ""}
+                         </span>
+                       ) : (
+-                        <span className="text-xs text-slate-400">Free</span>
++                        <span className="text-xs text-muted-foreground">Free</span>
+                       )}
+                     </td>
+-                    <td className="px-5 py-3.5 text-slate-500">
++                    <td className="px-5 py-3 text-muted-foreground">
+                       {new Date(registration.created_at).toLocaleDateString("en-IN", {
+                         day: "numeric",
+                         month: "short",
+                         year: "numeric",
+                       })}
+                     </td>
+-                    <td className="px-5 py-3.5">
++                    <td className="px-5 py-3">
+                       {registration.order_status === "paid" ? (
+                         <ConfirmAction
+                           action={refundRegistrationAction}
+                           fields={{ registrationId: registration.registration_id, eventId: event.id }}
+                           triggerLabel="Refund"
+-                          triggerClassName="text-sm font-medium text-violet-600 hover:text-violet-700"
++                          triggerClassName="text-sm font-medium text-primary hover:text-primary-hover"
+                           title="Refund this payment?"
+                           description={`The full amount will be returned to ${registration.full_name} (${registration.email}) via PayPal, and their registration will be cancelled. This cannot be undone.`}
+                           confirmLabel="Refund payment"
+-                          confirmClassName="bg-violet-600 text-white hover:bg-violet-700"
++                          confirmClassName="bg-primary text-white hover:bg-primary-hover"
+                         />
+                       ) : registration.registration_status !== "cancelled" ? (
+                         <ConfirmAction
+@@ -152,7 +152,7 @@ async function Participants({ params }: { params: Promise<{ id: string }> }) {
+                           confirmLabel="Cancel registration"
+                         />
+                       ) : (
+-                        <span className="text-xs text-slate-400">—</span>
++                        <span className="text-xs text-muted-foreground">—</span>
+                       )}
+                     </td>
+                   </tr>
+diff --git a/app/dashboard/events/event-form.tsx b/app/dashboard/events/event-form.tsx
+index d25aa0f..c439b7f 100644
+--- a/app/dashboard/events/event-form.tsx
++++ b/app/dashboard/events/event-form.tsx
+@@ -42,7 +42,7 @@ export const emptyEventForm: EventFormValues = {
+ };
+ 
+ const inputClass =
+-  "mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15";
++  "mt-1.5 w-full rounded-[10px] border border-[#d6cdbe] bg-card px-3 py-2 text-sm text-foreground outline-none transition-colors duration-150 placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15";
+ 
+ export default function EventForm({
+   initial,
+@@ -105,25 +105,25 @@ export default function EventForm({
+   return (
+     <form onSubmit={handleSubmit} className="space-y-5">
+       {error ? (
+-        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
++        <p role="alert" className="rounded-[10px] bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
+           {error}
+         </p>
+       ) : null}
+       {success ? (
+-        <p className="flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 ring-1 ring-emerald-200">
+-          <CheckCircleIcon className="h-4.5 w-4.5" /> {success}
++        <p className="flex items-center gap-2 rounded-[10px] bg-accent px-4 py-3 text-sm font-medium text-primary ring-1 ring-primary/20">
++          <CheckCircleIcon className="h-4 w-4" /> {success}
+         </p>
+       ) : null}
+ 
+       <div>
+-        <label htmlFor="event-title" className="text-sm font-medium text-slate-700">Event title</label>
++        <label htmlFor="event-title" className="text-sm font-medium text-secondary-foreground">Event title</label>
+         <input id="event-title" required minLength={3} maxLength={200} value={values.title}
+           onChange={(e) => set("title", e.target.value)} placeholder="e.g. Innovate 2026 Tech Symposium"
+           className={inputClass} />
+       </div>
+ 
+       <div>
+-        <label htmlFor="event-category" className="text-sm font-medium text-slate-700">Category</label>
++        <label htmlFor="event-category" className="text-sm font-medium text-secondary-foreground">Category</label>
+         <select id="event-category" value={values.category}
+           onChange={(e) => set("category", e.target.value as EventCategory)}
+           className={inputClass}>
+@@ -134,7 +134,7 @@ export default function EventForm({
+       </div>
+ 
+       <div>
+-        <label htmlFor="event-description" className="text-sm font-medium text-slate-700">Description</label>
++        <label htmlFor="event-description" className="text-sm font-medium text-secondary-foreground">Description</label>
+         <textarea id="event-description" rows={4} maxLength={10000} value={values.description}
+           onChange={(e) => set("description", e.target.value)}
+           placeholder="What is this event about? Who should attend?"
+@@ -143,12 +143,12 @@ export default function EventForm({
+ 
+       <div className="grid gap-4 sm:grid-cols-2">
+         <div>
+-          <label htmlFor="event-starts" className="text-sm font-medium text-slate-700">Starts</label>
++          <label htmlFor="event-starts" className="text-sm font-medium text-secondary-foreground">Starts</label>
+           <input id="event-starts" type="datetime-local" required value={values.startsAt}
+             onChange={(e) => set("startsAt", e.target.value)} className={inputClass} />
+         </div>
+         <div>
+-          <label htmlFor="event-ends" className="text-sm font-medium text-slate-700">Ends</label>
++          <label htmlFor="event-ends" className="text-sm font-medium text-secondary-foreground">Ends</label>
+           <input id="event-ends" type="datetime-local" required value={values.endsAt}
+             onChange={(e) => set("endsAt", e.target.value)} className={inputClass} />
+         </div>
+@@ -156,21 +156,21 @@ export default function EventForm({
+ 
+       <div className="grid gap-4 sm:grid-cols-2">
+         <div>
+-          <label htmlFor="event-location" className="text-sm font-medium text-slate-700">Location</label>
++          <label htmlFor="event-location" className="text-sm font-medium text-secondary-foreground">Location</label>
+           <input id="event-location" maxLength={500} disabled={values.isOnline} value={values.location}
+             onChange={(e) => set("location", e.target.value)}
+             placeholder={values.isOnline ? "Online event" : "e.g. Main Auditorium, Campus"}
+-            className={`${inputClass} disabled:bg-slate-50 disabled:text-slate-400`} />
+-          <label className="mt-2 flex items-center gap-2 text-sm text-slate-600">
++            className={`${inputClass} disabled:bg-muted disabled:text-muted-foreground`} />
++          <label className="mt-2 flex items-center gap-2 text-sm text-secondary-foreground">
+             <input type="checkbox" checked={values.isOnline}
+               onChange={(e) => set("isOnline", e.target.checked)}
+-              className="h-4 w-4 rounded border-slate-300 accent-indigo-600" />
++              className="h-4 w-4 rounded border-[#d6cdbe] accent-primary" />
+             This is an online event
+           </label>
+         </div>
+         <div>
+-          <label htmlFor="event-capacity" className="text-sm font-medium text-slate-700">
+-            Capacity <span className="font-normal text-slate-400">(blank = unlimited)</span>
++          <label htmlFor="event-capacity" className="text-sm font-medium text-secondary-foreground">
++            Capacity <span className="font-normal text-muted-foreground">(blank = unlimited)</span>
+           </label>
+           <input id="event-capacity" type="number" min={1} max={1000000} value={values.capacity}
+             onChange={(e) => set("capacity", e.target.value)} placeholder="e.g. 300"
+@@ -179,24 +179,24 @@ export default function EventForm({
+       </div>
+ 
+       <fieldset>
+-        <legend className="text-sm font-medium text-slate-700">Ticket type</legend>
++        <legend className="text-sm font-medium text-secondary-foreground">Ticket type</legend>
+         <div className="mt-2 grid grid-cols-2 gap-3">
+           <button type="button" onClick={() => set("isFree", true)}
+-            className={`rounded-xl px-4 py-3 text-left text-sm ring-1 transition ${values.isFree ? "bg-indigo-50 font-semibold text-indigo-700 ring-indigo-300" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`}>
++            className={`rounded-[10px] px-4 py-3 text-left text-sm ring-1 transition-colors duration-150 ${values.isFree ? "bg-accent font-medium text-primary ring-primary/30" : "bg-card text-secondary-foreground ring-border hover:ring-[#d6cdbe]"}`}>
+             Free event
+           </button>
+           <button type="button" onClick={() => set("isFree", false)}
+-            className={`rounded-xl px-4 py-3 text-left text-sm ring-1 transition ${!values.isFree ? "bg-indigo-50 font-semibold text-indigo-700 ring-indigo-300" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`}>
++            className={`rounded-[10px] px-4 py-3 text-left text-sm ring-1 transition-colors duration-150 ${!values.isFree ? "bg-accent font-medium text-primary ring-primary/30" : "bg-card text-secondary-foreground ring-border hover:ring-[#d6cdbe]"}`}>
+             Paid event
+           </button>
+         </div>
+         {!values.isFree ? (
+           <div className="mt-3">
+-            <label htmlFor="event-price" className="text-sm font-medium text-slate-700">Price (INR)</label>
++            <label htmlFor="event-price" className="text-sm font-medium text-secondary-foreground">Price (INR)</label>
+             <input id="event-price" type="number" min={1} step="0.01" required value={values.priceInr}
+               onChange={(e) => set("priceInr", e.target.value)} placeholder="e.g. 499"
+               className={inputClass} />
+-            <p className="mt-1.5 text-xs text-slate-400">
++            <p className="mt-1.5 text-xs text-muted-foreground">
+               Online checkout with PayPal arrives in Phase 4. Paid events can be
+               created and published now; registration opens with checkout.
+             </p>
+@@ -205,18 +205,18 @@ export default function EventForm({
+       </fieldset>
+ 
+       <fieldset>
+-        <legend className="text-sm font-medium text-slate-700">Modules</legend>
++        <legend className="text-sm font-medium text-secondary-foreground">Modules</legend>
+         <div className="mt-2 grid gap-2 sm:grid-cols-2">
+           {MODULE_OPTIONS.map((option) => {
+             const active = values.modules.includes(option.key);
+             return (
+               <button key={option.key} type="button" onClick={() => toggleModule(option.key)}
+                 aria-pressed={active}
+-                className={`rounded-xl px-4 py-3 text-left ring-1 transition ${active ? "bg-indigo-50 ring-indigo-300" : "bg-white ring-slate-200 hover:ring-slate-300"}`}>
+-                <span className={`text-sm font-semibold ${active ? "text-indigo-700" : "text-slate-700"}`}>
++                className={`rounded-[10px] px-4 py-3 text-left ring-1 transition-colors duration-150 ${active ? "bg-accent ring-primary/30" : "bg-card ring-border hover:ring-[#d6cdbe]"}`}>
++                <span className={`text-sm font-medium ${active ? "text-primary" : "text-secondary-foreground"}`}>
+                   {option.label}
+                 </span>
+-                <span className="mt-0.5 block text-xs text-slate-500">{option.description}</span>
++                <span className="mt-0.5 block text-xs text-muted-foreground">{option.description}</span>
+               </button>
+             );
+           })}
+@@ -224,7 +224,7 @@ export default function EventForm({
+       </fieldset>
+ 
+       <button type="submit" disabled={pending}
+-        className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:px-6">
++        className="w-full rounded-[10px] bg-primary px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:px-6">
+         {pending ? "Saving…" : submitLabel}
+       </button>
+     </form>
+diff --git a/app/dashboard/events/new/page.tsx b/app/dashboard/events/new/page.tsx
+index 4ea381b..85d0c76 100644
+--- a/app/dashboard/events/new/page.tsx
++++ b/app/dashboard/events/new/page.tsx
+@@ -6,11 +6,11 @@ import { createEventAction } from "@/app/dashboard/events/actions";
+ export default function NewEventPage() {
+   return (
+     <div className="mx-auto max-w-3xl">
+-      <h1 className="text-2xl font-bold tracking-tight text-slate-900">Create event</h1>
+-      <p className="mt-1 text-sm text-slate-500">
++      <h1 className="text-2xl font-medium text-foreground">Create event</h1>
++      <p className="mt-1 text-sm text-muted-foreground">
+         Events start as drafts. Publish when you are ready for registrations.
+       </p>
+-      <div className="mt-6 rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200/70">
++      <div className="mt-6 rounded-2xl bg-card p-6 border border-border">
+         <EventForm
+           initial={emptyEventForm}
+           submitLabel="Create draft event"
+diff --git a/app/dashboard/events/page.tsx b/app/dashboard/events/page.tsx
+index 581066d..0eb563e 100644
+--- a/app/dashboard/events/page.tsx
++++ b/app/dashboard/events/page.tsx
+@@ -5,14 +5,14 @@ import { Suspense } from "react";
+ import { getCurrentUser } from "@/lib/auth";
+ import { getActiveOrganization } from "@/lib/db/org-context";
+ import { getOrgEvents, getRegistrationCounts } from "@/lib/db/queries";
+-import { formatDateRange, formatPrice, gradientForKey } from "@/lib/db/helpers";
++import { formatDateRange, formatPrice } from "@/lib/db/helpers";
+ import { PlusIcon } from "@/components/icons";
+ 
+ const STATUS_STYLES: Record<string, string> = {
+-  draft: "bg-amber-50 text-amber-700 ring-amber-600/20",
+-  published: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
++  draft: "bg-[#fbf1dc] text-[#8a5300] ring-marigold/30",
++  published: "bg-accent text-primary ring-primary/20",
+   cancelled: "bg-red-50 text-red-700 ring-red-600/20",
+-  completed: "bg-slate-100 text-slate-600 ring-slate-500/20",
++  completed: "bg-muted text-secondary-foreground ring-border",
+ };
+ 
+ async function EventsList() {
+@@ -27,83 +27,80 @@ async function EventsList() {
+     <div>
+       <div className="flex flex-wrap items-end justify-between gap-3">
+         <div>
+-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Events</h1>
+-          <p className="mt-1 text-sm text-slate-500">
++          <h1 className="text-2xl font-medium text-foreground">Events</h1>
++          <p className="mt-1 text-sm text-muted-foreground">
+             {events.length} event{events.length === 1 ? "" : "s"} in {active.organization.name}
+           </p>
+         </div>
+         <Link
+           href="/dashboard/events/new"
+-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
++          className="inline-flex items-center gap-1.5 rounded-[10px] bg-primary px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-primary-hover"
+         >
+           <PlusIcon className="h-4 w-4" /> Create event
+         </Link>
+       </div>
+ 
+-      <div className="mt-6 overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-slate-200/70">
++      <div className="mt-6 overflow-hidden rounded-2xl bg-card border border-border">
+         {events.length === 0 ? (
+           <div className="px-6 py-14 text-center">
+-            <p className="text-sm font-medium text-slate-700">No events yet</p>
+-            <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
++            <p className="text-sm font-medium text-secondary-foreground">No events yet</p>
++            <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+               Create your first event — it starts as a draft and goes public
+               when you publish it.
+             </p>
+             <Link
+               href="/dashboard/events/new"
+-              className="mt-4 inline-block rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
++              className="mt-4 inline-block rounded-[10px] bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover"
+             >
+               Create your first event
+             </Link>
+           </div>
+         ) : (
+           <div className="overflow-x-auto">
+-            <table className="min-w-full divide-y divide-slate-100 text-left text-sm">
++            <table className="min-w-full divide-y divide-border text-left text-sm">
+               <thead>
+-                <tr className="text-xs uppercase tracking-wide text-slate-400">
+-                  <th className="px-5 py-3 font-semibold">Event</th>
+-                  <th className="px-5 py-3 font-semibold">Date</th>
+-                  <th className="px-5 py-3 font-semibold">Price</th>
+-                  <th className="px-5 py-3 font-semibold">Registered</th>
+-                  <th className="px-5 py-3 font-semibold">Status</th>
+-                  <th className="px-5 py-3 font-semibold">Actions</th>
++                <tr className="text-[13px] text-muted-foreground">
++                  <th className="px-5 py-3 font-medium">Event</th>
++                  <th className="px-5 py-3 font-medium">Date</th>
++                  <th className="px-5 py-3 font-medium">Price</th>
++                  <th className="px-5 py-3 font-medium">Registered</th>
++                  <th className="px-5 py-3 font-medium">Status</th>
++                  <th className="px-5 py-3 font-medium">Actions</th>
+                 </tr>
+               </thead>
+-              <tbody className="divide-y divide-slate-100">
++              <tbody className="divide-y divide-border">
+                 {events.map((event) => {
+                   const registered = counts.get(event.id) ?? 0;
+                   return (
+-                    <tr key={event.id} className="hover:bg-slate-50/60">
+-                      <td className="px-5 py-3.5">
+-                        <div className="flex items-center gap-3">
+-                          <span className={`h-9 w-9 shrink-0 rounded-lg bg-gradient-to-br ${gradientForKey(event.slug)}`} aria-hidden="true" />
+-                          <div>
+-                            <p className="font-medium text-slate-800">{event.title}</p>
+-                            <p className="text-xs text-slate-400">
++                    <tr key={event.id} className="hover:bg-muted/60">
++                      <td className="px-5 py-3">
++                        <div>
++                            <p className="font-medium text-foreground">{event.title}</p>
++                            <p className="text-xs text-muted-foreground">
+                               {event.is_online ? "Online" : (event.location ?? "Location TBA")}
+                             </p>
+-                          </div>
+                         </div>
+                       </td>
+-                      <td className="px-5 py-3.5 text-slate-500">
++                      <td className="px-5 py-3 text-muted-foreground">
+                         {formatDateRange(event.starts_at, event.ends_at)}
+                       </td>
+-                      <td className="px-5 py-3.5 text-slate-500">{formatPrice(event)}</td>
+-                      <td className="px-5 py-3.5 text-slate-500">
++                      <td className="px-5 py-3 text-muted-foreground">{formatPrice(event)}</td>
++                      <td className="px-5 py-3 text-muted-foreground">
+                         {registered}
+                         {event.capacity ? ` / ${event.capacity}` : ""}
+                       </td>
+-                      <td className="px-5 py-3.5">
+-                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset ${STATUS_STYLES[event.status]}`}>
++                      <td className="px-5 py-3">
++                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize ring-1 ring-inset ${STATUS_STYLES[event.status]}`}>
+                           {event.status}
+                         </span>
+                       </td>
+-                      <td className="px-5 py-3.5">
++                      <td className="px-5 py-3">
+                         <div className="flex gap-3">
+-                          <Link href={`/dashboard/events/${event.id}`} className="font-medium text-indigo-600 hover:text-indigo-700">
++                          <Link href={`/dashboard/events/${event.id}`} className="font-medium text-primary hover:text-primary-hover">
+                             Manage
+                           </Link>
+                           {event.status === "published" ? (
+-                            <Link href={`/events/${event.slug}`} className="font-medium text-slate-500 hover:text-slate-700">
++                            <Link href={`/events/${event.slug}`} className="font-medium text-muted-foreground hover:text-foreground">
+                               Public page
+                             </Link>
+                           ) : null}
+@@ -123,7 +120,7 @@ async function EventsList() {
+ 
+ export default function DashboardEventsPage() {
+   return (
+-    <Suspense fallback={<p className="text-sm text-slate-500">Loading events…</p>}>
++    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading events…</p>}>
+       <EventsList />
+     </Suspense>
+   );
+diff --git a/app/dashboard/layout.tsx b/app/dashboard/layout.tsx
+index d92bc45..3bd72af 100644
+--- a/app/dashboard/layout.tsx
++++ b/app/dashboard/layout.tsx
+@@ -48,12 +48,12 @@ async function DashboardShell({ children }: { children: React.ReactNode }) {
+     .toUpperCase();
+ 
+   return (
+-    <div className="min-h-screen bg-slate-50 lg:flex">
+-      <aside className="border-b border-slate-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
++    <div className="min-h-screen bg-background lg:flex">
++      <aside className="border-b border-border bg-card lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
+         <div className="flex items-center justify-between px-5 py-4">
+-          <Link href="/" className="flex items-center gap-2.5">
++          <Link href="/" className="flex items-center gap-2">
+             <LogoMark />
+-            <span className="text-[15px] font-bold tracking-tight text-slate-900">
++            <span className="text-[17px] font-medium text-foreground">
+               p12Vizha
+             </span>
+           </Link>
+@@ -64,11 +64,11 @@ async function DashboardShell({ children }: { children: React.ReactNode }) {
+ 
+         <div className="px-5 pb-4">
+           {active ? (
+-            <div className="rounded-2xl bg-slate-50 p-3.5 ring-1 ring-slate-200/70">
+-              <p className="truncate text-sm font-semibold text-slate-800">
++            <div className="rounded-2xl bg-background p-4 ring-1 ring-border">
++              <p className="truncate text-sm font-medium text-foreground">
+                 {active.organization.name}
+               </p>
+-              <p className="text-xs capitalize text-slate-400">
++              <p className="text-xs capitalize text-muted-foreground">
+                 {active.role} · {active.organization.slug}
+               </p>
+               {memberships.length > 1 ? (
+@@ -84,10 +84,10 @@ async function DashboardShell({ children }: { children: React.ReactNode }) {
+                     >
+                       <button
+                         type="submit"
+-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 transition ${
++                        className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 transition-colors duration-150 ${
+                           membership.organization.id === active.organization.id
+-                            ? "bg-indigo-600 text-white ring-indigo-600"
+-                            : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"
++                            ? "bg-primary text-white ring-primary/30"
++                            : "bg-card text-secondary-foreground ring-border hover:ring-[#d6cdbe]"
+                         }`}
+                       >
+                         {membership.organization.name}
+@@ -98,7 +98,7 @@ async function DashboardShell({ children }: { children: React.ReactNode }) {
+               ) : null}
+               <Link
+                 href="/dashboard/organizations/new"
+-                className="mt-2.5 inline-block text-xs font-medium text-indigo-600 hover:text-indigo-700"
++                className="mt-2.5 inline-block text-xs font-medium text-primary hover:text-primary-hover"
+               >
+                 + New organisation
+               </Link>
+@@ -106,7 +106,7 @@ async function DashboardShell({ children }: { children: React.ReactNode }) {
+           ) : (
+             <Link
+               href="/dashboard/organizations/new"
+-              className="block rounded-2xl bg-indigo-50 p-3.5 text-sm font-medium text-indigo-700 ring-1 ring-indigo-100 transition hover:bg-indigo-100"
++              className="block rounded-2xl bg-accent p-4 text-sm font-medium text-primary ring-1 ring-primary/30 transition-colors duration-150 hover:bg-accent"
+             >
+               Create your organisation →
+             </Link>
+@@ -119,32 +119,32 @@ async function DashboardShell({ children }: { children: React.ReactNode }) {
+               key={href}
+               href={href}
+               label={label}
+-              icon={<Icon className="h-4.5 w-4.5 text-slate-400" />}
++              icon={<Icon className="h-4 w-4 text-muted-foreground" />}
+             />
+           ))}
+         </nav>
+ 
+-        <div className="mt-auto hidden items-center gap-3 border-t border-slate-100 px-5 py-4 lg:flex">
+-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-xs font-bold text-white">
++        <div className="mt-auto hidden items-center gap-3 border-t border-border px-5 py-4 lg:flex">
++          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-medium text-primary">
+             {initials || "EP"}
+           </span>
+           <div className="min-w-0 flex-1">
+-            <p className="truncate text-sm font-medium text-slate-800">{displayName}</p>
+-            <p className="truncate text-xs text-slate-400">{user.email}</p>
++            <p className="truncate text-sm font-medium text-foreground">{displayName}</p>
++            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+           </div>
+           <SignOutButton />
+         </div>
+       </aside>
+ 
+       <div className="min-w-0 flex-1">
+-        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur">
+-          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+-            <p className="text-sm font-medium text-slate-600">
++        <header className="sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur">
++          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
++            <p className="text-sm font-medium text-secondary-foreground">
+               {active ? active.organization.name : "Organiser dashboard"}
+             </p>
+             <Link
+               href="/dashboard/events/new"
+-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
++              className="inline-flex items-center gap-1.5 rounded-[10px] bg-primary px-3 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-primary-hover"
+             >
+               <PlusIcon className="h-4 w-4" /> New event
+             </Link>
+@@ -164,7 +164,7 @@ export default function DashboardLayout({
+   return (
+     <Suspense
+       fallback={
+-        <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
++        <div className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">
+           Loading dashboard…
+         </div>
+       }
+diff --git a/app/dashboard/organizations/create-organization-form.tsx b/app/dashboard/organizations/create-organization-form.tsx
+index f129785..c7cfe0c 100644
+--- a/app/dashboard/organizations/create-organization-form.tsx
++++ b/app/dashboard/organizations/create-organization-form.tsx
+@@ -18,12 +18,12 @@ export default function CreateOrganizationForm() {
+   return (
+     <form action={formAction} className="space-y-4">
+       {state.error ? (
+-        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
++        <p role="alert" className="rounded-[10px] bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
+           {state.error}
+         </p>
+       ) : null}
+       <div>
+-        <label htmlFor="org-name" className="text-sm font-medium text-slate-700">
++        <label htmlFor="org-name" className="text-sm font-medium text-secondary-foreground">
+           Organisation name
+         </label>
+         <input
+@@ -33,12 +33,12 @@ export default function CreateOrganizationForm() {
+           minLength={2}
+           maxLength={120}
+           placeholder="e.g. Aurora Tech Society"
+-          className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15"
++          className="mt-1.5 w-full rounded-[10px] border border-[#d6cdbe] bg-card px-3 py-2 text-sm text-foreground outline-none transition-colors duration-150 placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+         />
+       </div>
+       <div>
+-        <label htmlFor="org-description" className="text-sm font-medium text-slate-700">
+-          Description <span className="font-normal text-slate-400">(optional)</span>
++        <label htmlFor="org-description" className="text-sm font-medium text-secondary-foreground">
++          Description <span className="font-normal text-muted-foreground">(optional)</span>
+         </label>
+         <textarea
+           id="org-description"
+@@ -46,13 +46,13 @@ export default function CreateOrganizationForm() {
+           rows={3}
+           maxLength={2000}
+           placeholder="What does your organisation run?"
+-          className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15"
++          className="mt-1.5 w-full rounded-[10px] border border-[#d6cdbe] bg-card px-3 py-2 text-sm text-foreground outline-none transition-colors duration-150 placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+         />
+       </div>
+       <button
+         type="submit"
+         disabled={pending}
+-        className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
++        className="w-full rounded-[10px] bg-primary px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+       >
+         {pending ? "Creating…" : "Create organisation"}
+       </button>
+diff --git a/app/dashboard/organizations/new/page.tsx b/app/dashboard/organizations/new/page.tsx
+index 330ee1a..4aed649 100644
+--- a/app/dashboard/organizations/new/page.tsx
++++ b/app/dashboard/organizations/new/page.tsx
+@@ -5,15 +5,15 @@ import CreateOrganizationForm from "@/app/dashboard/organizations/create-organiz
+ export default function NewOrganizationPage() {
+   return (
+     <div className="mx-auto max-w-xl">
+-      <h1 className="text-2xl font-bold tracking-tight text-slate-900">
++      <h1 className="text-2xl font-medium text-foreground">
+         Create your organisation
+       </h1>
+-      <p className="mt-1 text-sm text-slate-500">
++      <p className="mt-1 text-sm text-muted-foreground">
+         Organisations own events, members, and registrations. You can create
+         more later and switch between them.
+       </p>
+-      <div className="mt-6 rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200/70">
+-        <Suspense fallback={<p className="text-sm text-slate-500">Loading…</p>}>
++      <div className="mt-6 rounded-2xl bg-card p-6 border border-border">
++        <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+           <CreateOrganizationForm />
+         </Suspense>
+       </div>
+diff --git a/app/dashboard/page.tsx b/app/dashboard/page.tsx
+index 1c7e5b6..a76f3ae 100644
+--- a/app/dashboard/page.tsx
++++ b/app/dashboard/page.tsx
+@@ -65,8 +65,8 @@ async function Overview() {
+ 
+   return (
+     <div>
+-      <h1 className="text-2xl font-bold tracking-tight text-slate-900">Overview</h1>
+-      <p className="mt-1 text-sm text-slate-500">
++      <h1 className="text-2xl font-medium text-foreground">Overview</h1>
++      <p className="mt-1 text-sm text-muted-foreground">
+         {active.organization.name} · signed in as {user.email}
+       </p>
+ 
+@@ -74,52 +74,50 @@ async function Overview() {
+         {stats.map((stat, index) => {
+           const Icon = statIcons[index];
+           return (
+-            <div key={stat.label} className="rounded-2xl bg-white p-5 shadow-card ring-1 ring-slate-200/70">
++            <div key={stat.label} className="rounded-2xl bg-card p-5 border border-border">
+               <div className="flex items-center justify-between">
+-                <p className="text-sm font-medium text-slate-500">{stat.label}</p>
+-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+-                  <Icon className="h-4.5 w-4.5" />
+-                </span>
++                <p className="text-sm text-muted-foreground">{stat.label}</p>
++                <Icon className="h-4 w-4 text-muted-foreground" />
+               </div>
+-              <p className="mt-2 truncate text-2xl font-bold tracking-tight text-slate-900">{stat.value}</p>
+-              <p className="mt-1 truncate text-xs text-slate-400">{stat.hint}</p>
++              <p className="mt-2 truncate text-2xl font-medium tabular-nums text-foreground">{stat.value}</p>
++              <p className="mt-1 truncate text-xs text-muted-foreground">{stat.hint}</p>
+             </div>
+           );
+         })}
+       </div>
+ 
+       <div className="mt-6 grid gap-6 lg:grid-cols-5">
+-        <section className="rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200/70 lg:col-span-3">
++        <section className="rounded-2xl bg-card p-6 border border-border lg:col-span-3">
+           <div className="flex items-center justify-between">
+-            <h2 className="text-base font-semibold text-slate-900">Your events</h2>
+-            <Link href="/dashboard/events/new" className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
++            <h2 className="text-base font-medium text-foreground">Your events</h2>
++            <Link href="/dashboard/events/new" className="text-sm font-medium text-primary hover:text-primary-hover">
+               Create event
+             </Link>
+           </div>
+           {events.length === 0 ? (
+             <div className="py-10 text-center">
+-              <p className="text-sm font-medium text-slate-700">No events yet</p>
+-              <p className="mx-auto mt-1 max-w-xs text-sm text-slate-500">
++              <p className="text-sm font-medium text-secondary-foreground">No events yet</p>
++              <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">
+                 Create your first event and publish it to start collecting
+                 registrations.
+               </p>
+-              <Link href="/dashboard/events/new" className="mt-4 inline-block rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
++              <Link href="/dashboard/events/new" className="mt-4 inline-block rounded-[10px] bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover">
+                 Create your first event
+               </Link>
+             </div>
+           ) : (
+-            <ul className="mt-4 divide-y divide-slate-100">
++            <ul className="mt-4 divide-y divide-border">
+               {events.slice(0, 5).map((event) => (
+                 <li key={event.id} className="flex items-center justify-between gap-3 py-3">
+                   <div className="min-w-0">
+-                    <Link href={`/dashboard/events/${event.id}`} className="truncate font-medium text-slate-800 hover:text-indigo-700">
++                    <Link href={`/dashboard/events/${event.id}`} className="truncate font-medium text-foreground hover:text-primary-hover">
+                       {event.title}
+                     </Link>
+-                    <p className="text-xs text-slate-400">
++                    <p className="text-xs text-muted-foreground">
+                       {formatDateRange(event.starts_at, event.ends_at)} · {counts.get(event.id) ?? 0} registered
+                     </p>
+                   </div>
+-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset ${event.status === "published" ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : "bg-amber-50 text-amber-700 ring-amber-600/20"}`}>
++                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium capitalize ring-1 ring-inset ${event.status === "published" ? "bg-accent text-primary ring-primary/20" : "bg-[#fbf1dc] text-[#8a5300] ring-marigold/30"}`}>
+                     {event.status}
+                   </span>
+                 </li>
+@@ -128,24 +126,24 @@ async function Overview() {
+           )}
+         </section>
+ 
+-        <section className="rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200/70 lg:col-span-2">
+-          <h2 className="text-base font-semibold text-slate-900">Recent registrations</h2>
++        <section className="rounded-2xl bg-card p-6 border border-border lg:col-span-2">
++          <h2 className="text-base font-medium text-foreground">Recent registrations</h2>
+           {recentRegistrations.length === 0 ? (
+-            <p className="mt-4 text-sm text-slate-500">
++            <p className="mt-4 text-sm text-muted-foreground">
+               Registrations for your next event will appear here.
+             </p>
+           ) : (
+             <ul className="mt-4 space-y-3">
+               {recentRegistrations.map((registration) => (
+                 <li key={registration.id} className="flex items-center gap-3">
+-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-600">
++                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-medium text-primary">
+                     {registration.full_name.split(" ").map((p) => p[0]).slice(0, 2).join("")}
+                   </span>
+                   <div className="min-w-0">
+-                    <p className="truncate text-sm font-medium text-slate-800">{registration.full_name}</p>
+-                    <p className="truncate text-xs text-slate-400">{registration.email}</p>
++                    <p className="truncate text-sm font-medium text-foreground">{registration.full_name}</p>
++                    <p className="truncate text-xs text-muted-foreground">{registration.email}</p>
+                   </div>
+-                  <span className="ml-auto shrink-0 text-xs capitalize text-slate-400">
++                  <span className="ml-auto shrink-0 text-xs capitalize text-muted-foreground">
+                     {registration.status.replace("_", " ")}
+                   </span>
+                 </li>
+@@ -153,14 +151,14 @@ async function Overview() {
+             </ul>
+           )}
+           {nextEvent ? (
+-            <Link href={`/dashboard/events/${nextEvent.id}/participants`} className="mt-4 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-700">
++            <Link href={`/dashboard/events/${nextEvent.id}/participants`} className="mt-4 inline-block text-sm font-medium text-primary hover:text-primary-hover">
+               View all participants
+             </Link>
+           ) : null}
+         </section>
+       </div>
+ 
+-      <p className="mt-6 flex items-center gap-2 text-xs text-slate-400">
++      <p className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
+         <TicketIcon className="h-4 w-4" />
+         Free registrations are live. PayPal checkout for paid events arrives in Phase 4.
+       </p>
+@@ -170,7 +168,7 @@ async function Overview() {
+ 
+ export default function DashboardPage() {
+   return (
+-    <Suspense fallback={<p className="text-sm text-slate-500">Loading dashboard…</p>}>
++    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading dashboard…</p>}>
+       <Overview />
+     </Suspense>
+   );
+diff --git a/app/events/[slug]/checkout/cancel/page.tsx b/app/events/[slug]/checkout/cancel/page.tsx
+index 54b7042..5ff2cd1 100644
+--- a/app/events/[slug]/checkout/cancel/page.tsx
++++ b/app/events/[slug]/checkout/cancel/page.tsx
+@@ -17,12 +17,12 @@ async function CancelContent({
+   }
+   return (
+     <main className="mx-auto w-full max-w-xl px-4 py-16 sm:px-6">
+-      <div className="rounded-2xl bg-white p-8 text-center shadow-card ring-1 ring-slate-200/70">
+-        <UndoIcon className="mx-auto h-12 w-12 text-slate-400" />
+-        <h1 className="mt-3 text-2xl font-bold text-slate-900">
++      <div className="rounded-2xl bg-card p-8 text-center border border-border">
++        <UndoIcon className="mx-auto h-12 w-12 text-muted-foreground" />
++        <h1 className="mt-3 text-2xl font-medium text-foreground">
+           Checkout cancelled
+         </h1>
+-        <p className="mt-2 text-sm text-slate-500">
++        <p className="mt-2 text-sm text-muted-foreground">
+           You cancelled the PayPal checkout, so no payment was taken and your
+           reserved seat was released. You can register again whenever you are
+           ready.
+@@ -30,13 +30,13 @@ async function CancelContent({
+         <div className="mt-6 flex flex-wrap justify-center gap-3">
+           <Link
+             href={`/events/${slug}`}
+-            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
++            className="rounded-[10px] bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover"
+           >
+             Back to event
+           </Link>
+           <Link
+             href="/events"
+-            className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
++            className="rounded-[10px] bg-card px-4 py-2 text-sm font-medium text-secondary-foreground ring-1 ring-border hover:bg-muted/60"
+           >
+             Browse events
+           </Link>
+@@ -69,7 +69,7 @@ export default function CheckoutCancelPage({
+     <Suspense
+       fallback={
+         <main className="mx-auto w-full max-w-xl px-4 py-16">
+-          <p className="text-center text-sm text-slate-500">Cancelling…</p>
++          <p className="text-center text-sm text-muted-foreground">Cancelling…</p>
+         </main>
+       }
+     >
+diff --git a/app/events/[slug]/checkout/return/page.tsx b/app/events/[slug]/checkout/return/page.tsx
+index c3c836f..0d9bb9a 100644
+--- a/app/events/[slug]/checkout/return/page.tsx
++++ b/app/events/[slug]/checkout/return/page.tsx
+@@ -58,36 +58,36 @@ async function ReturnContent({
+ 
+   return (
+     <main className="mx-auto w-full max-w-xl px-4 py-16 sm:px-6">
+-      <div className="rounded-2xl bg-white p-8 text-center shadow-card ring-1 ring-slate-200/70">
++      <div className="rounded-2xl bg-card p-8 text-center border border-border">
+         {status === "paid" ? (
+           <>
+-            <CheckCircleIcon className="mx-auto h-12 w-12 text-emerald-500" />
+-            <h1 className="mt-3 text-2xl font-bold text-slate-900">
++            <CheckCircleIcon className="mx-auto h-12 w-12 text-primary" />
++            <h1 className="mt-3 text-2xl font-medium text-foreground">
+               Payment confirmed
+             </h1>
+-            <p className="mt-2 text-sm text-slate-500">
++            <p className="mt-2 text-sm text-muted-foreground">
+               Your registration{event ? ` for ${event.title}` : ""} is
+               confirmed. A receipt was sent by PayPal to your email.
+             </p>
+           </>
+         ) : status === "failed" ? (
+           <>
+-            <AlertCircleIcon className="mx-auto h-12 w-12 text-amber-500" />
+-            <h1 className="mt-3 text-2xl font-bold text-slate-900">
++            <AlertCircleIcon className="mx-auto h-12 w-12 text-marigold" />
++            <h1 className="mt-3 text-2xl font-medium text-foreground">
+               Payment did not complete
+             </h1>
+-            <p className="mt-2 text-sm text-slate-500">
++            <p className="mt-2 text-sm text-muted-foreground">
+               Your payment was declined or could not be verified. No charge
+               was confirmed — please try registering again.
+             </p>
+           </>
+         ) : (
+           <>
+-            <ClockIcon className="mx-auto h-12 w-12 text-indigo-500" />
+-            <h1 className="mt-3 text-2xl font-bold text-slate-900">
++            <ClockIcon className="mx-auto h-12 w-12 text-primary" />
++            <h1 className="mt-3 text-2xl font-medium text-foreground">
+               Payment processing
+             </h1>
+-            <p className="mt-2 text-sm text-slate-500">
++            <p className="mt-2 text-sm text-muted-foreground">
+               We are confirming your payment with PayPal. This usually takes
+               a few seconds — your registration is confirmed only after
+               PayPal verifies the payment, and the organiser will see it in
+@@ -98,13 +98,13 @@ async function ReturnContent({
+         <div className="mt-6 flex flex-wrap justify-center gap-3">
+           <Link
+             href={`/events/${slug}`}
+-            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
++            className="rounded-[10px] bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover"
+           >
+             Back to event
+           </Link>
+           <Link
+             href="/events"
+-            className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
++            className="rounded-[10px] bg-card px-4 py-2 text-sm font-medium text-secondary-foreground ring-1 ring-border hover:bg-muted/60"
+           >
+             Browse events
+           </Link>
+@@ -137,7 +137,7 @@ export default function CheckoutReturnPage({
+     <Suspense
+       fallback={
+         <main className="mx-auto w-full max-w-xl px-4 py-16">
+-          <p className="text-center text-sm text-slate-500">
++          <p className="text-center text-sm text-muted-foreground">
+             Confirming your payment with PayPal…
+           </p>
+         </main>
+diff --git a/app/events/[slug]/page.tsx b/app/events/[slug]/page.tsx
+index 191ff5a..e8a4fa1 100644
+--- a/app/events/[slug]/page.tsx
++++ b/app/events/[slug]/page.tsx
+@@ -10,7 +10,6 @@ import { categoryLabel } from "@/lib/db/types";
+ import {
+   formatDateRange,
+   formatPrice,
+-  gradientForKey,
+   seatsLeft,
+ } from "@/lib/db/helpers";
+ import { SiteHeaderView } from "@/components/site-header-view";
+@@ -34,86 +33,79 @@ async function EventDetail({ params }: { params: Promise<{ slug: string }> }) {
+       : null;
+ 
+   return (
+-    <div className="min-h-screen bg-slate-50">
++    <div className="min-h-screen bg-background">
+       <SiteHeaderView displayName={null} />
+-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+-        <Link href="/events" className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
++      <main className="mx-auto max-w-7xl px-4 pb-24 pt-8 sm:px-8">
++        <Link href="/events" className="text-sm text-secondary-foreground transition-colors duration-150 hover:text-foreground">
+           ← All events
+         </Link>
+ 
+-        <div className={`relative mt-4 overflow-hidden rounded-3xl bg-gradient-to-br ${gradientForKey(event.slug)}`}>
+-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-950/10 to-transparent" />
+-          <div className="relative px-6 pb-8 pt-20 sm:px-10">
+-            <div className="flex flex-wrap items-center gap-2">
+-              <span className="rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-slate-700">
+-                {event.organization_name}
+-              </span>
+-              <span className="rounded-full bg-slate-950/55 px-2.5 py-1 text-xs font-semibold text-white">
+-                {categoryLabel(event.category)}
+-              </span>
+-              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${event.is_free ? "bg-emerald-500 text-white" : "bg-white/95 text-slate-800"}`}>
+-                {formatPrice(event)}
+-              </span>
+-            </div>
+-            <h1 className="mt-3 max-w-2xl text-3xl font-bold tracking-tight text-white sm:text-4xl">
+-              {event.title}
+-            </h1>
+-          </div>
+-        </div>
++        <header className="mt-8 max-w-3xl">
++          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
++            <span>{categoryLabel(event.category)}</span>
++            <span aria-hidden="true">·</span>
++            <span>{event.organization_name}</span>
++            <span aria-hidden="true">·</span>
++            <span className="font-mono text-foreground">{formatPrice(event)}</span>
++          </p>
++          <h1 className="mt-3 font-display text-[40px] leading-[1.06] tracking-[-0.02em] text-foreground sm:text-[56px] sm:tracking-[-0.03em]">
++            {event.title}
++          </h1>
++        </header>
+ 
+-        <div className="mt-8 grid gap-8 lg:grid-cols-3">
++        <div className="mt-12 grid gap-8 lg:grid-cols-3">
+           <div className="space-y-6 lg:col-span-2">
+-            <section className="rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200/70">
+-              <h2 className="text-base font-semibold text-slate-900">About this event</h2>
+-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">
++            <section className="rounded-2xl border border-border bg-card p-6">
++              <h2 className="text-base font-medium text-foreground">About this event</h2>
++              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-secondary-foreground">
+                 {event.description ?? "Details coming soon from the organiser."}
+               </p>
+               <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+-                <div className="flex items-start gap-2.5">
+-                  <CalendarIcon className="mt-0.5 h-4.5 w-4.5 shrink-0 text-slate-400" />
++                <div className="flex items-start gap-3">
++                  <CalendarIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                   <div>
+-                    <dt className="font-medium text-slate-700">Date</dt>
+-                    <dd className="text-slate-500">{formatDateRange(event.starts_at, event.ends_at)}</dd>
++                    <dt className="font-medium text-secondary-foreground">Date</dt>
++                    <dd className="text-muted-foreground">{formatDateRange(event.starts_at, event.ends_at)}</dd>
+                   </div>
+                 </div>
+-                <div className="flex items-start gap-2.5">
++                <div className="flex items-start gap-3">
+                   {event.is_online ? (
+-                    <GlobeIcon className="mt-0.5 h-4.5 w-4.5 shrink-0 text-slate-400" />
++                    <GlobeIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                   ) : (
+-                    <MapPinIcon className="mt-0.5 h-4.5 w-4.5 shrink-0 text-slate-400" />
++                    <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                   )}
+                   <div>
+-                    <dt className="font-medium text-slate-700">Location</dt>
+-                    <dd className="text-slate-500">{event.is_online ? "Online event" : (event.location ?? "Location TBA")}</dd>
++                    <dt className="font-medium text-secondary-foreground">Location</dt>
++                    <dd className="text-muted-foreground">{event.is_online ? "Online event" : (event.location ?? "Location TBA")}</dd>
+                   </div>
+                 </div>
+-                <div className="flex items-start gap-2.5">
+-                  <UsersIcon className="mt-0.5 h-4.5 w-4.5 shrink-0 text-slate-400" />
++                <div className="flex items-start gap-3">
++                  <UsersIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                   <div>
+-                    <dt className="font-medium text-slate-700">Hosted by</dt>
+-                    <dd className="text-slate-500">{event.organization_name}</dd>
++                    <dt className="font-medium text-secondary-foreground">Hosted by</dt>
++                    <dd className="text-muted-foreground">{event.organization_name}</dd>
+                   </div>
+                 </div>
+               </dl>
+             </section>
+ 
+-            <section className="rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200/70">
+-              <h2 className="text-base font-semibold text-slate-900">Capacity</h2>
++            <section className="rounded-2xl border border-border bg-card p-6">
++              <h2 className="text-base font-medium text-foreground">Capacity</h2>
+               {percentFull !== null ? (
+                 <>
+-                  <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100">
++                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+                     <div
+-                      className={`h-full rounded-full ${left === 0 ? "bg-red-500" : "bg-indigo-500"}`}
++                      className={`h-full rounded-full ${left === 0 ? "bg-[#b42318]" : "bg-primary"}`}
+                       style={{ width: `${percentFull}%` }}
+                     />
+                   </div>
+-                  <p className="mt-2 text-sm text-slate-500">
++                  <p className="mt-2 text-sm text-muted-foreground">
+                     {event.registered_count} of {event.capacity} seats booked
+                     {left === 0 ? " — fully booked" : ` — ${left} remaining`}
+                   </p>
+                 </>
+               ) : (
+-                <p className="mt-2 text-sm text-slate-500">
++                <p className="mt-2 text-sm text-muted-foreground">
+                   {event.registered_count} people registered so far. Open capacity.
+                 </p>
+               )}
+@@ -137,7 +129,7 @@ export default function EventDetailPage({
+   return (
+     <Suspense
+       fallback={
+-        <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
++        <div className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">
+           Loading event…
+         </div>
+       }
+diff --git a/app/events/[slug]/registration-form.tsx b/app/events/[slug]/registration-form.tsx
+index b4af00d..6607e35 100644
+--- a/app/events/[slug]/registration-form.tsx
++++ b/app/events/[slug]/registration-form.tsx
+@@ -12,7 +12,7 @@ import {
+ import { CheckCircleIcon } from "@/components/icons";
+ 
+ const inputClass =
+-  "mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15";
++  "mt-1.5 w-full rounded-[10px] border border-[#d6cdbe] bg-card px-3 py-2 text-sm text-foreground outline-none transition-colors duration-150 placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15";
+ 
+ export default function RegistrationForm({
+   event,
+@@ -37,13 +37,13 @@ export default function RegistrationForm({
+ 
+   if (success) {
+     return (
+-      <div className="rounded-2xl bg-white p-6 text-center shadow-card ring-1 ring-slate-200/70">
+-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
++      <div className="rounded-2xl bg-card p-6 text-center border border-border">
++        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent text-primary">
+           <CheckCircleIcon className="h-6 w-6" />
+         </span>
+-        <h2 className="mt-3 text-base font-semibold text-slate-900">You&apos;re registered!</h2>
+-        <p className="mt-1 text-sm text-slate-500">{success}</p>
+-        <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500 ring-1 ring-slate-100">
++        <h2 className="mt-3 text-base font-medium text-foreground">You&apos;re registered!</h2>
++        <p className="mt-1 text-sm text-muted-foreground">{success}</p>
++        <p className="mt-3 rounded-[10px] bg-background px-3 py-2 text-xs text-muted-foreground ring-1 ring-border">
+           {fullName} · {email}
+         </p>
+       </div>
+@@ -71,11 +71,11 @@ export default function RegistrationForm({
+   return (
+     <form
+       onSubmit={handleSubmit}
+-      className="rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200/70"
++      className="rounded-2xl bg-card p-6 border border-border"
+       aria-label={`Register for ${event.title}`}
+     >
+-      <h2 className="text-base font-semibold text-slate-900">Register for this event</h2>
+-      <p className="mt-1 text-sm text-slate-500">
++      <h2 className="text-base font-medium text-foreground">Register for this event</h2>
++      <p className="mt-1 text-sm text-muted-foreground">
+         {soldOut
+           ? "This event is fully booked."
+           : left !== null
+@@ -84,40 +84,40 @@ export default function RegistrationForm({
+       </p>
+ 
+       {error ? (
+-        <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
++        <p role="alert" className="mt-4 rounded-[10px] bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
+           {error}
+         </p>
+       ) : null}
+ 
+       <div className="mt-4 space-y-4">
+         <div>
+-          <label htmlFor="reg-name" className="text-sm font-medium text-slate-700">Full name</label>
++          <label htmlFor="reg-name" className="text-sm font-medium text-secondary-foreground">Full name</label>
+           <input id="reg-name" autoComplete="name" required value={fullName}
+             onChange={(e) => setFullName(e.target.value)} placeholder="Your full name"
+-            disabled={soldOut} className={`${inputClass} disabled:bg-slate-50`} />
++            disabled={soldOut} className={`${inputClass} disabled:bg-muted`} />
+         </div>
+         <div>
+-          <label htmlFor="reg-email" className="text-sm font-medium text-slate-700">Email</label>
++          <label htmlFor="reg-email" className="text-sm font-medium text-secondary-foreground">Email</label>
+           <input id="reg-email" type="email" autoComplete="email" required value={email}
+             onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com"
+-            disabled={soldOut} className={`${inputClass} disabled:bg-slate-50`} />
++            disabled={soldOut} className={`${inputClass} disabled:bg-muted`} />
+         </div>
+         <div>
+-          <label htmlFor="reg-phone" className="text-sm font-medium text-slate-700">
+-            Phone <span className="font-normal text-slate-400">(optional)</span>
++          <label htmlFor="reg-phone" className="text-sm font-medium text-secondary-foreground">
++            Phone <span className="font-normal text-muted-foreground">(optional)</span>
+           </label>
+           <input id="reg-phone" type="tel" autoComplete="tel" value={phone}
+             onChange={(e) => setPhone(e.target.value)} placeholder="+91 …"
+-            disabled={soldOut} className={`${inputClass} disabled:bg-slate-50`} />
++            disabled={soldOut} className={`${inputClass} disabled:bg-muted`} />
+         </div>
+         {fields.map((field) => (
+           <div key={field.id}>
+-            <label htmlFor={`reg-field-${field.id}`} className="text-sm font-medium text-slate-700">
++            <label htmlFor={`reg-field-${field.id}`} className="text-sm font-medium text-secondary-foreground">
+               {field.label}
+-              {field.is_required ? "" : <span className="font-normal text-slate-400"> (optional)</span>}
++              {field.is_required ? "" : <span className="font-normal text-muted-foreground"> (optional)</span>}
+             </label>
+             <input id={`reg-field-${field.id}`} disabled placeholder="Collected at the venue for now"
+-              className={`${inputClass} bg-slate-50`} />
++              className={`${inputClass} bg-background`} />
+           </div>
+         ))}
+       </div>
+@@ -125,11 +125,11 @@ export default function RegistrationForm({
+       <button
+         type="submit"
+         disabled={soldOut || pending}
+-        className="mt-5 w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
++        className="mt-5 w-full rounded-[10px] bg-primary px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-[#9db8a8]"
+       >
+         {soldOut ? "Sold out" : pending ? "Registering…" : "Register free"}
+       </button>
+-      <p className="mt-3 text-center text-xs text-slate-400">
++      <p className="mt-3 text-center text-xs text-muted-foreground">
+         Guest registration — no account needed. One registration per email.
+       </p>
+     </form>
+@@ -154,59 +154,59 @@ function PaidCheckoutForm({
+   return (
+     <form
+       action={formAction}
+-      className="rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200/70"
++      className="rounded-2xl bg-card p-6 border border-border"
+       aria-label={`Register and pay for ${event.title}`}
+     >
+-      <h2 className="text-base font-semibold text-slate-900">
++      <h2 className="text-base font-medium text-foreground">
+         Register &amp; pay
+       </h2>
+-      <p className="mt-1 text-sm text-slate-500">
++      <p className="mt-1 text-sm text-muted-foreground">
+         {soldOut
+           ? "This event is fully booked."
+           : left !== null
+             ? `${left} of ${event.capacity} seats remaining.`
+             : "Secure checkout via PayPal."}
+       </p>
+-      <p className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 ring-1 ring-slate-100">
+-        <span className="text-sm text-slate-500">Ticket price</span>
+-        <span className="text-base font-bold text-slate-900">
++      <p className="mt-3 flex items-center justify-between rounded-[10px] bg-background px-4 py-3 ring-1 ring-border">
++        <span className="text-sm text-muted-foreground">Ticket price</span>
++        <span className="text-base font-medium text-foreground">
+           {formatPrice(event)}
+         </span>
+       </p>
+ 
+       {state.error ? (
+-        <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
++        <p role="alert" className="mt-4 rounded-[10px] bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
+           {state.error}
+         </p>
+       ) : null}
+ 
+       <div className="mt-4 space-y-4">
+         <div>
+-          <label htmlFor="pay-name" className="text-sm font-medium text-slate-700">Full name</label>
++          <label htmlFor="pay-name" className="text-sm font-medium text-secondary-foreground">Full name</label>
+           <input id="pay-name" name="fullName" autoComplete="name" required
+             placeholder="Your full name" disabled={soldOut}
+-            className={`${inputClass} disabled:bg-slate-50`} />
++            className={`${inputClass} disabled:bg-muted`} />
+         </div>
+         <div>
+-          <label htmlFor="pay-email" className="text-sm font-medium text-slate-700">Email</label>
++          <label htmlFor="pay-email" className="text-sm font-medium text-secondary-foreground">Email</label>
+           <input id="pay-email" name="email" type="email" autoComplete="email" required
+             placeholder="you@example.com" disabled={soldOut}
+-            className={`${inputClass} disabled:bg-slate-50`} />
++            className={`${inputClass} disabled:bg-muted`} />
+         </div>
+         <div>
+-          <label htmlFor="pay-phone" className="text-sm font-medium text-slate-700">
+-            Phone <span className="font-normal text-slate-400">(optional)</span>
++          <label htmlFor="pay-phone" className="text-sm font-medium text-secondary-foreground">
++            Phone <span className="font-normal text-muted-foreground">(optional)</span>
+           </label>
+           <input id="pay-phone" name="phone" type="tel" autoComplete="tel"
+             placeholder="+91 …" disabled={soldOut}
+-            className={`${inputClass} disabled:bg-slate-50`} />
++            className={`${inputClass} disabled:bg-muted`} />
+         </div>
+       </div>
+ 
+       <button
+         type="submit"
+         disabled={soldOut || pending}
+-        className="mt-5 w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
++        className="mt-5 w-full rounded-[10px] bg-primary px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-[#9db8a8]"
+       >
+         {soldOut
+           ? "Sold out"
+@@ -214,7 +214,7 @@ function PaidCheckoutForm({
+             ? "Redirecting to PayPal…"
+             : `Pay ${formatPrice(event)} with PayPal`}
+       </button>
+-      <p className="mt-3 text-center text-xs text-slate-400">
++      <p className="mt-3 text-center text-xs text-muted-foreground">
+         You will be redirected to PayPal to complete payment. Your seat is
+         confirmed only after PayPal verifies the payment.
+       </p>
+diff --git a/app/events/events-explorer.tsx b/app/events/events-explorer.tsx
+index 01e7bcf..47ac798 100644
+--- a/app/events/events-explorer.tsx
++++ b/app/events/events-explorer.tsx
+@@ -31,14 +31,14 @@ export default function EventsExplorer({ events }: { events: PublicEvent[] }) {
+   }, [events, query, freeOnly, category]);
+ 
+   return (
+-    <div className="min-h-screen bg-slate-50">
++    <div className="min-h-screen bg-background">
+       <SiteHeaderView displayName={null} />
+-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
++      <main className="mx-auto max-w-7xl px-4 pb-24 pt-16 sm:px-8">
+         <div className="max-w-2xl">
+-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
++          <h1 className="font-display text-[40px] leading-[1.06] tracking-[-0.02em] text-foreground sm:text-[56px] sm:tracking-[-0.03em]">
+             Discover events
+           </h1>
+-          <p className="mt-2 text-slate-500">
++          <p className="mt-4 text-lg leading-[30px] text-secondary-foreground">
+             Symposiums, tournaments, workshops, and community events — hosted by
+             verified organisers on p12Vizha.
+           </p>
+@@ -47,22 +47,22 @@ export default function EventsExplorer({ events }: { events: PublicEvent[] }) {
+         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+           <label className="relative flex-1">
+             <span className="sr-only">Search events</span>
+-            <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
++            <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+             <input
+               value={query}
+               onChange={(e) => setQuery(e.target.value)}
+               placeholder="Search by title, organiser, or place…"
+-              className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15"
++              className="w-full rounded-[10px] border border-[#d6cdbe] bg-card py-2 pl-10 pr-3.5 text-sm text-foreground outline-none transition-colors duration-150 placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+             />
+           </label>
+           <button
+             type="button"
+             onClick={() => setFreeOnly((v) => !v)}
+             aria-pressed={freeOnly}
+-            className={`rounded-full px-4 py-2.5 text-sm font-medium shadow-sm ring-1 transition ${
++            className={`rounded-full px-4 py-2 text-sm font-medium ring-1 transition-colors duration-150 ${
+               freeOnly
+-                ? "bg-indigo-600 text-white ring-indigo-600"
+-                : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"
++                ? "bg-primary text-white ring-primary/30"
++                : "bg-card text-secondary-foreground ring-border hover:ring-[#d6cdbe]"
+             }`}
+           >
+             Free events only
+@@ -76,10 +76,10 @@ export default function EventsExplorer({ events }: { events: PublicEvent[] }) {
+               type="button"
+               onClick={() => setCategory(c.key)}
+               aria-pressed={category === c.key}
+-              className={`rounded-full px-3.5 py-1.5 text-sm font-medium shadow-sm ring-1 transition ${
++              className={`rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition-colors duration-150 ${
+                 category === c.key
+-                  ? "bg-slate-900 text-white ring-slate-900"
+-                  : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"
++                  ? "bg-[#161513] text-white ring-foreground"
++                  : "bg-card text-secondary-foreground ring-border hover:ring-[#d6cdbe]"
+               }`}
+             >
+               {c.label}
+@@ -87,14 +87,14 @@ export default function EventsExplorer({ events }: { events: PublicEvent[] }) {
+           ))}
+         </div>
+ 
+-        <p className="mt-6 text-sm text-slate-500" aria-live="polite">
++        <p className="mt-6 text-sm text-muted-foreground" aria-live="polite">
+           {filtered.length} event{filtered.length === 1 ? "" : "s"} found
+         </p>
+ 
+         {filtered.length === 0 ? (
+-          <div className="mt-4 rounded-2xl bg-white px-6 py-14 text-center shadow-card ring-1 ring-slate-200/70">
+-            <p className="text-base font-semibold text-slate-800">No events match your filters</p>
+-            <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
++          <div className="mt-4 rounded-2xl border border-dashed border-[#d6cdbe] bg-card px-6 py-16 text-center">
++            <p className="text-base font-medium text-foreground">No events match your filters</p>
++            <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+               Try a different search term, or check back soon — new events are
+               published every week.
+             </p>
+@@ -105,13 +105,13 @@ export default function EventsExplorer({ events }: { events: PublicEvent[] }) {
+                 setFreeOnly(false);
+                 setCategory("all");
+               }}
+-              className="mt-5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
++              className="mt-5 rounded-[10px] bg-primary px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-primary-hover"
+             >
+               Clear filters
+             </button>
+           </div>
+         ) : (
+-          <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
++          <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+             {filtered.map((event) => (
+               <EventCard key={event.id} event={event} />
+             ))}
+diff --git a/app/events/loading.tsx b/app/events/loading.tsx
+index 7939ca8..1328002 100644
+--- a/app/events/loading.tsx
++++ b/app/events/loading.tsx
+@@ -2,7 +2,7 @@ import PageSkeleton from "@/components/page-skeleton";
+ 
+ export default function PublicEventsLoading() {
+   return (
+-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
++    <div className="mx-auto max-w-7xl px-4 pb-24 pt-16 sm:px-8">
+       <PageSkeleton rows={4} />
+     </div>
+   );
+diff --git a/app/events/page.tsx b/app/events/page.tsx
+index 1e9c211..e527128 100644
+--- a/app/events/page.tsx
++++ b/app/events/page.tsx
+@@ -12,7 +12,7 @@ export default function EventsPage() {
+   return (
+     <Suspense
+       fallback={
+-        <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
++        <div className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">
+           Loading events…
+         </div>
+       }
+diff --git a/app/login/login-form.tsx b/app/login/login-form.tsx
+index c2695a3..fa821a4 100644
+--- a/app/login/login-form.tsx
++++ b/app/login/login-form.tsx
+@@ -68,11 +68,11 @@ export function LoginForm({ errorCode }: { errorCode?: string }) {
+   return (
+     <div className="w-full max-w-md">
+       <div className="rounded-2xl border border-border bg-card p-8 shadow-card">
+-        <div className="flex items-center gap-2.5 font-semibold tracking-tight">
++        <div className="flex items-center gap-2 text-[17px] font-medium">
+           <LogoMark />
+           p12Vizha
+         </div>
+-        <h1 className="mt-7 text-2xl font-bold tracking-tight">
++        <h1 className="mt-8 text-2xl font-medium">
+           Welcome back
+         </h1>
+         <p className="mt-2 text-sm text-muted-foreground">
+@@ -93,7 +93,7 @@ export function LoginForm({ errorCode }: { errorCode?: string }) {
+           type="button"
+           onClick={handleGoogleSignIn}
+           disabled={isLoading}
+-          className="mt-6 flex w-full items-center justify-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium shadow-sm transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
++          className="mt-6 flex w-full items-center justify-center gap-3 rounded-[10px] border border-border bg-card px-4 py-3 text-sm font-medium transition-colors duration-150 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+         >
+           <GoogleIcon />
+           {isLoading ? "Redirecting to Google…" : "Continue with Google"}
+diff --git a/app/login/page.tsx b/app/login/page.tsx
+index 9e80344..303c89a 100644
+--- a/app/login/page.tsx
++++ b/app/login/page.tsx
+@@ -19,27 +19,20 @@ export default function LoginPage({
+   searchParams: Promise<{ error?: string }>;
+ }) {
+   return (
+-    <main className="relative flex min-h-screen flex-col overflow-hidden bg-background">
+-      <div
+-        className="pointer-events-none absolute inset-0"
+-        aria-hidden="true"
+-      >
+-        <div className="absolute -top-32 left-1/2 h-80 w-[36rem] -translate-x-1/2 rounded-full bg-indigo-400/20 blur-3xl" />
+-        <div className="absolute bottom-[-6rem] right-[-4rem] h-64 w-64 rounded-full bg-violet-400/20 blur-3xl" />
+-      </div>
+-      <header className="relative mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-6">
+-        <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
++    <main className="flex min-h-screen flex-col bg-background">
++      <header className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-8">
++        <Link href="/" className="flex items-center gap-2 text-[17px] font-medium">
+           <LogoMark />
+           p12Vizha
+         </Link>
+         <Link
+           href="/events"
+-          className="text-sm font-medium text-muted-foreground transition hover:text-foreground"
++          className="text-sm text-secondary-foreground transition-colors duration-150 hover:text-foreground"
+         >
+           Discover events
+         </Link>
+       </header>
+-      <div className="relative flex flex-1 items-center justify-center px-4 pb-16 pt-6">
++      <div className="flex flex-1 items-center justify-center px-4 pb-16 pt-6">
+         <Suspense
+           fallback={
+             <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 text-sm text-muted-foreground shadow-card">
+diff --git a/components/confirm-action.tsx b/components/confirm-action.tsx
+index 4fa8f41..fc2c9f6 100644
+--- a/components/confirm-action.tsx
++++ b/components/confirm-action.tsx
+@@ -43,7 +43,7 @@ export default function ConfirmAction({
+       </button>
+       {open ? (
+         <div
+-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
++          className="fixed inset-0 z-50 flex items-center justify-center bg-[#161513]/50 p-4"
+           role="presentation"
+           onClick={() => setOpen(false)}
+         >
+@@ -52,13 +52,13 @@ export default function ConfirmAction({
+             aria-modal="true"
+             aria-labelledby="confirm-action-title"
+             aria-describedby="confirm-action-description"
+-            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-lift"
++            className="w-full max-w-sm rounded-2xl bg-card p-6 shadow-lift"
+             onClick={(event) => event.stopPropagation()}
+           >
+-            <h2 id="confirm-action-title" className="text-base font-semibold text-slate-900">
++            <h2 id="confirm-action-title" className="text-base font-medium text-foreground">
+               {title}
+             </h2>
+-            <p id="confirm-action-description" className="mt-2 text-sm leading-relaxed text-slate-500">
++            <p id="confirm-action-description" className="mt-2 text-sm leading-relaxed text-muted-foreground">
+               {description}
+             </p>
+             <div className="mt-5 flex justify-end gap-2">
+@@ -66,7 +66,7 @@ export default function ConfirmAction({
+                 ref={cancelRef}
+                 type="button"
+                 onClick={() => setOpen(false)}
+-                className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 transition hover:bg-slate-50"
++                className="rounded-[10px] px-4 py-2 text-sm font-medium text-secondary-foreground ring-1 ring-[#d6cdbe] transition-colors duration-150 hover:bg-muted/60"
+               >
+                 Keep it
+               </button>
+@@ -76,7 +76,7 @@ export default function ConfirmAction({
+                 ))}
+                 <button
+                   type="submit"
+-                  className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${confirmClassName}`}
++                  className={`rounded-[10px] px-4 py-2 text-sm font-medium transition-colors duration-150 ${confirmClassName}`}
+                 >
+                   {confirmLabel}
+                 </button>
+diff --git a/components/nav-link.tsx b/components/nav-link.tsx
+index f7fe6d3..62df9c7 100644
+--- a/components/nav-link.tsx
++++ b/components/nav-link.tsx
+@@ -23,7 +23,7 @@ export default function NavLink({
+   return (
+     <Link
+       href={href}
+-      className="flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
++      className="flex shrink-0 items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium text-secondary-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+     >
+       {icon}
+       {label}
+diff --git a/components/navigation-progress.tsx b/components/navigation-progress.tsx
+index 9bb52dd..2cb4ab7 100644
+--- a/components/navigation-progress.tsx
++++ b/components/navigation-progress.tsx
+@@ -54,12 +54,12 @@ export default function NavigationProgress() {
+ 
+   return (
+     <>
+-      <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-1 overflow-hidden bg-indigo-100">
+-        <div className="h-full w-1/3 bg-gradient-to-r from-indigo-500 via-violet-500 to-indigo-500 ep-progress-slide" />
++      <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-1 overflow-hidden bg-accent">
++        <div className="h-full w-1/3 bg-primary ep-progress-slide" />
+       </div>
+-      <div className="pointer-events-none fixed right-4 top-4 z-[60] flex items-center gap-2 rounded-full bg-white/95 py-1.5 pl-2 pr-3.5 shadow-lift ring-1 ring-slate-200">
++      <div className="pointer-events-none fixed right-4 top-4 z-[60] flex items-center gap-2 rounded-full bg-card/95 py-1.5 pl-2 pr-3.5 shadow-lift ring-1 ring-border">
+         <Spinner className="h-4 w-4" />
+-        <span className="text-xs font-semibold text-slate-600">Loading…</span>
++        <span className="text-xs font-medium text-secondary-foreground">Loading…</span>
+       </div>
+     </>
+   );
+diff --git a/components/page-skeleton.tsx b/components/page-skeleton.tsx
+index 1242872..8eb898d 100644
+--- a/components/page-skeleton.tsx
++++ b/components/page-skeleton.tsx
+@@ -5,15 +5,15 @@ export default function PageSkeleton({ rows = 4 }: { rows?: number }) {
+     <div className="animate-pulse" role="status" aria-label="Loading">
+       <div className="flex items-center gap-3">
+         <Spinner className="h-6 w-6" />
+-        <span className="text-sm font-medium text-slate-500">Loading…</span>
++        <span className="text-sm font-medium text-muted-foreground">Loading…</span>
+       </div>
+-      <div className="mt-5 h-7 w-48 rounded-lg bg-slate-200" />
+-      <div className="mt-2 h-4 w-72 max-w-full rounded bg-slate-200/70" />
++      <div className="mt-5 h-7 w-48 rounded-lg bg-muted" />
++      <div className="mt-2 h-4 w-72 max-w-full rounded bg-muted" />
+       <div className="mt-6 space-y-3">
+         {Array.from({ length: rows }).map((_, index) => (
+           <div
+             key={index}
+-            className="h-16 rounded-2xl bg-white shadow-card ring-1 ring-slate-200/70"
++            className="h-16 rounded-2xl bg-card border border-border"
+           />
+         ))}
+       </div>
+diff --git a/components/spinner.tsx b/components/spinner.tsx
+index 41cc765..d36db16 100644
+--- a/components/spinner.tsx
++++ b/components/spinner.tsx
+@@ -1,7 +1,7 @@
+ export default function Spinner({ className = "h-8 w-8" }: { className?: string }) {
+   return (
+     <svg
+-      className={`animate-spin text-indigo-600 ${className}`}
++      className={`animate-spin text-primary ${className}`}
+       viewBox="0 0 24 24"
+       fill="none"
+       role="status"
+-- 
+2.43.0
+
